@@ -173,6 +173,11 @@ async function send(text) {
   inputEl.value = '';
   document.getElementById('suggestions').innerHTML = '';
   const thinking = addBubble('assistant', '<span class="animate-pulse text-slate-500">Yönetmelik inceleniyor…</span>');
+  const started = Date.now();
+  const ticker = setInterval(() => {
+    const s = Math.round((Date.now() - started) / 1000);
+    thinking.querySelector('span').textContent = `Yönetmelik inceleniyor… ${s} sn`;
+  }, 1000);
   try {
     const result = await Gemini.generateJson({
       system: buildSystemPrompt(),
@@ -186,6 +191,8 @@ async function send(text) {
     thinking.remove();
     conversation.pop();
     addBubble('assistant', `<span class="text-red-600">Bir hata oluştu: ${esc(err.message)}</span>`);
+  } finally {
+    clearInterval(ticker);
   }
 }
 
