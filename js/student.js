@@ -449,8 +449,9 @@ document.getElementById('chatForm').onsubmit = (e) => {
 function renderSuggestions() {
   const items = [
     'Devamsızlık sınırı kaç hafta?',
-    'I was sick and missed my midterm on 25 November. What should I do?',
-    'Hastaydım, raporluyken vizeye giremedim. Ne yapmalıyım?',
+    // Contains everything a petition needs (course, exam date, report dates), so the AI can write it in one turn.
+    'I had a medical report from 24 to 26 November and missed my Data Structures midterm on 25 November. Please prepare my petition.',
+    '24-26 Kasım raporluydum, 25 Kasım\'daki Veri Yapıları vizesine giremedim. Dilekçemi hazırlar mısın?',
     'Kayıt dondurmak istiyorum',
     'Final notuma itiraz etmek istiyorum',
   ];
