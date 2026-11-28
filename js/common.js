@@ -6,7 +6,11 @@ const Settings = (() => {
   return {
     getApiKey: () => localStorage.getItem(KEY) || '',
     setApiKey: (v) => (v ? localStorage.setItem(KEY, v.trim()) : localStorage.removeItem(KEY)),
-    getModel: () => localStorage.getItem(MODEL) || 'gemini-flash-latest',
+    // Empty = choose automatically. The old default 'gemini-flash-latest' was slow, so it counts as empty.
+    getModel: () => {
+      const v = localStorage.getItem(MODEL) || '';
+      return v === 'gemini-flash-latest' ? '' : v;
+    },
     setModel: (v) => (v ? localStorage.setItem(MODEL, v.trim()) : localStorage.removeItem(MODEL)),
   };
 })();
@@ -107,8 +111,10 @@ function openSettings() {
         <input id="apiKeyInput" type="password" class="mt-1 w-full border rounded-lg px-3 py-2" value="${esc(Settings.getApiKey())}" placeholder="AIza...">
       </label>
       <label class="block text-sm font-medium">Model
-        <input id="modelInput" class="mt-1 w-full border rounded-lg px-3 py-2" value="${esc(Settings.getModel())}">
+        <input id="modelInput" list="modelList" class="mt-1 w-full border rounded-lg px-3 py-2" value="${esc(Settings.getModel())}" placeholder="Boş = otomatik seç">
+        <datalist id="modelList"></datalist>
       </label>
+      <p id="modelInfo" class="text-xs text-slate-500"></p>
       <div class="flex gap-2 justify-between pt-2">
         <button id="resetData" class="text-xs text-red-600 underline">Tüm demo verisini sil</button>
         <div class="flex gap-2">
@@ -122,8 +128,22 @@ function openSettings() {
   overlay.querySelector('#saveSettings').onclick = () => {
     Settings.setApiKey(overlay.querySelector('#apiKeyInput').value);
     Settings.setModel(overlay.querySelector('#modelInput').value);
+    sessionStorage.removeItem('osa.modelsCache');
+    localStorage.removeItem('osa.lastGoodModel');
     location.reload();
   };
+  // Show which models this key can use (only on pages that load gemini.js).
+  if (Settings.getApiKey() && typeof Gemini !== 'undefined') {
+    const info = overlay.querySelector('#modelInfo');
+    info.textContent = 'Kullanılabilir modeller alınıyor…';
+    Gemini.listModels(Settings.getApiKey())
+      .then((names) => {
+        overlay.querySelector('#modelList').innerHTML = names.map((n) => `<option value="${esc(n)}">`).join('');
+        const last = localStorage.getItem('osa.lastGoodModel');
+        info.textContent = `${names.length} model bulundu.${last ? ' Son çalışan: ' + last : ''}`;
+      })
+      .catch((err) => (info.textContent = err.message));
+  }
   overlay.querySelector('#resetData').onclick = () => {
     if (confirm('Tüm başvurular ve evraklar silinsin mi?')) {
       Store.clearAll();
