@@ -22,8 +22,10 @@ KampüsAsist bu yükü üç ekranda yapay zekâya veriyor. Sloganımız: bürokr
 
 **→ Canlı demo (1:00–2:20)** — aşağıdaki senaryo.
 
-**3. Yapay zekâ nasıl kullanıldı + mühendislik kararımız (2:20–2:45)**
-Ürünün kalbinde Google Gemini var. İlk sürümde yönetmeliğin tamamını her soruda modele gönderiyorduk. Jürinin önerisiyle araç kullanımına, yani function calling'e geçtik: model yönetmelikte kendisi arıyor, maddeyi getiriyor, son tarihi iş günü hesaplayan koda hesaplatıyor. Ama ilk hâliyle bir cevap 5 istek ve 75 saniye sürdü. Aramayı yerelde yapıp gereksiz araç çağrılarını engelledik: 1–2 isteğe ve 32 saniyeye indi. Son olarak modelleri ölçüp hafif "lite" modele geçtik: cevap artık yaklaşık 3 saniye. Hesap kodda, dil modelde; araçla bulamadığı maddeyi yazamıyor, kullandığı araçlar da ekranda görünüyor.
+**3. Yapay zekâ nasıl kullanıldı (2:20–2:45)** — üç başlık, ürünün kalbinde Google Gemini
+1. **Araç kullanımı ve arama:** Model yönetmeliği ezberlemiyor; ilgili maddeyi arayıp getiriyor, son tarihi iş günü hesaplayan koda hesaplatıyor. Hesap kodda, dil modelde. Bunu ölçerek iyileştirdik: ilk hâliyle bir cevap 75 saniyeydi, aramayı yerele alınca 32 saniyeye, hafif modele geçince yaklaşık 3 saniyeye indi.
+2. **Görsel okuma:** Öğrencinin yüklediği rapor fotoğrafını okuyor, tarihleri ve adı başvuruyla karşılaştırıyor; memur belgeyi ön incelenmiş görüyor.
+3. **Çok dillilik ve ses:** Uluslararası öğrenci kendi dilinde soruyor, cevabı kendi dilinde alıyor; dilekçe resmî dil Türkçe çıkıyor, altında çevirisiyle. Görme engelli öğrenci konuşarak sorup cevabı dinleyebiliyor.
 
 **4. Değer (2:45–3:00)**
 Öğrenci gişeye gitmeden doğru dilekçeyi ilk seferde veriyor. Memur okumaya değil karar vermeye zaman ayırıyor. Ve en önemlisi: yapay zekâ hiçbir zaman karar vermiyor, her başvuru bir insanın onayından geçiyor. Aynı "oku, sınıflandır, kontrol et, taslak yaz" deseni her birime uygulanabiliyor. Sıradaki adımımız gerçek öğrenci bilgi sistemiyle entegrasyon. Teşekkürler.
@@ -34,9 +36,10 @@ KampüsAsist bu yükü üç ekranda yapay zekâya veriyor. Sloganımız: bürokr
    - Hazır örneğe tıkla: **"Hastaydım, raporluyken vizeye giremedim. Ne yapmalıyım?"**
    - Göster: cevabın altındaki gri satırlar = yapay zekânın kullandığı araçlar (🔎 yönetmelikte arandı → Madde 20, 🧮 +5 iş günü = son tarih). "Tarihi model değil kod hesapladı" de.
    - (Opsiyonel, 5 sn) 🔊'yi aç: cevap sesli okunur. 🎤 ile soru sormak da mümkün; salon gürültülüyse canlıda deneme, sadece söyle: "görme engelli öğrenci için sesli de çalışıyor".
-   - Asistan eksik bilgi sorarsa kısa cevap ver; **dilekçe** oluşunca "resmî dilekçe hazır, gönderiyorum" de ve gönder.
+   - Asistan eksik bilgi sorarsa kısa cevap ver; **dilekçe** kartı oluşunca **Örnek rapor kullan (demo)** ile raporu ekle → yapay zekâ ad ve tarihleri okuyup başvuruyla karşılaştırır (gerçek rapor yükleme, örnek belgeyi kullan). Sonra "gönderiyorum" de ve gönder.
+   - (Süre kalırsa, 10 sn) Aynı soruyu İngilizce yaz: "I was sick and missed my midterm" → cevap İngilizce, dilekçe Türkçe + İngilizce çeviri.
 2. **Öğrenci İşleri (30 sn)** — `Öğrenci İşleri` sekmesi.
-   - Az önce gönderilen başvuru listede: **özet, öncelik, önerilen karar**.
+   - Az önce gönderilen başvuru listede: **özet, öncelik, önerilen karar** ve **📎 belgenin yapay zekâ ön incelemesi**.
    - **🤖 Yanıt taslağı yaz** → taslak gelir → **Onayla**. "Kararı veren memur" cümlesini burada söyle.
    - Zaman varsa **📊 İstatistik ve içgörü** → **İçgörü üret** (en sık başvuru türleri).
 3. **Rektörlük (10 sn, süre kalırsa)** — `Rektörlük` sekmesi.
@@ -50,6 +53,8 @@ Bir şey takılırsa: "Canlı ortamda model yoğun, kaydı gösteriyorum" deyip 
 - **Maliyet?** Bir başvuru birkaç kuruşluk tek-iki model çağrısı; memurun harcadığı dakikalara göre çok ucuz. Flash sınıfı model yeterli.
 - **Yanlış cevap / halüsinasyon?** Model yönetmeliği araçla arıyor; araç sonucunda olmayan maddeyi yazmaması kuralı var, tarih hesabını kod yapıyor ve kullandığı araçlar ekranda görünüyor. Kararı her zaman insan veriyor.
 - **Ölçümler nasıl yapıldı / ne kadar güvenilir?** Aynı soruyu her sürümde çalıştırıp istek sayısını ve süreyi ölçtük (75 sn → 32 sn → ~3 sn). Ücretsiz katmanda süre, Google'ın o anki yoğunluğuna göre değişebilir.
+- **Belge sahte olursa?** Yapay zekâ sahteciliği tespit etmez; yalnız belgedeki ad ve tarihlerin başvuruyla tutarlı olup olmadığını gösterir. Belgenin geçerliliğine memur karar verir. Gerçekte e-Nabız gibi kaynaklardan doğrulama eklenebilir.
+- **Çeviri yanlış olursa?** Resmî işlem Türkçe dilekçe üzerinden yürür; çeviri yalnız öğrencinin ne imzaladığını anlaması için.
 - **"Yerel arama" ne?** Yönetmelik maddeleri tarayıcıda kelime eşleştirmesiyle puanlanıp en ilgili maddeler modele veriliyor (basit bir RAG). Sonraki adım: anlamsal arama için embedding + vektör veritabanı.
 - **Neden araç (function calling)?** Yönetmelik büyüdükçe hepsini prompt'a koymak pahalı ve hatalı; araçla model sadece gereken maddeyi çekiyor. Sonraki adım: aynı araçları MCP sunucusu olarak paketlemek, başka yapay zekâ istemcileri de kullanabilsin.
 - **Gerçek kampüse entegrasyon?** Öğrenci bilgi sistemi ve elektronik belge yönetim sistemiyle bağlantı, kurum hesabıyla giriş ve gerçek yönetmelik metinleri. Arayüz ve yapay zekâ akışı hazır.
