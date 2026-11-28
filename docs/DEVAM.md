@@ -15,13 +15,16 @@ Ayrıntılı plan: `docs/YOL_HARITASI.md`
 - Gemini: sağ üstteki "Demo modu ⚙" → API anahtarını gir. Anahtar yoksa örnek yanıtlarla çalışır.
 
 ## Görevler
-| Görev | Sahibi | Dal | Durum |
+Dosya sahipliği `AGENTS.md`'de. Herkes `main`'de, yalnızca kendi dosyalarında çalışır.
+
+| Görev | Sahibi | Dosyalar | Durum |
 |---|---|---|---|
-| Çekirdek + 3 modül MVP | Doğukan + Claude | main | bitti |
-| Gemini anahtarıyla uçtan uca test | Doğukan | - | bekliyor |
-| Sunum (problem, çözüm, demo akışı) | Mehmet Salih | - | bekliyor |
-| Ek: istatistik paneli | Doğukan + Claude | feat/stats | bekliyor |
-| Ek: toplantı notu → yönetim kurulu kararı (rectorate, yeni sekme) | Mehmet Salih + Antigravity | feat/meeting-minutes | bekliyor |
+| Çekirdek + 3 modül MVP | Doğukan | - | bitti |
+| Gemini anahtarıyla uçtan uca test | Doğukan | - | bitti (öğrenci ekranı çalışıyor) |
+| Görsel kimlik: renk, yazı tipi, logo, giriş sayfası | Salih | `js/theme.js`, `css/theme.css`, `index.html`, `assets/` | bekliyor |
+| Sunum metni ve demo senaryosu | Salih | `docs/SUNUM.md` | bekliyor |
+| Ek: istatistik paneli (personel) | Doğukan | `js/stats.js`, `staff.html` | bekliyor |
+| Ek: toplantı notu → yönetim kurulu kararı | Doğukan | `js/rectorate.js`, `rectorate.html` | bekliyor |
 
 ## Kararlar
 - Statik web (HTML + JS + Tailwind CDN), derleme yok; Node kurulu olmadığı için.
