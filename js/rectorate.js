@@ -203,10 +203,17 @@ function showAnalysis(out, doc, r) {
 
 
 // ---------- Scan a paper document: the AI reads the photo and fills the form ----------
-// Draws a clearly marked SAMPLE official letter (the lab-failure sample) as an image for the demo.
-// The drawing itself lives in js/documents.js so demo/ornek-evrak.html can show the same letter.
-function sampleLetterImage() {
-  const svg = DocumentCheck.sampleLetterSvg(SAMPLE_DOCUMENTS[1]);
+// Each sample document can be "scanned": it is drawn as a clearly marked SAMPLE letter image.
+// The drawing itself lives in js/documents.js so demo/ornek-evrak.html shows exactly the same letter.
+const scanSample = document.getElementById('scanSample');
+SAMPLE_DOCUMENTS.forEach((d, i) => scanSample.insertAdjacentHTML('beforeend', `<option value="${i}">${esc(d.label)}</option>`));
+scanSample.value = '1';
+const updateScanLink = () => (document.getElementById('scanSampleLink').href = `demo/ornek-evrak.html?i=${scanSample.value}`);
+scanSample.onchange = updateScanLink;
+updateScanLink();
+
+function sampleLetterImage(index = Number(scanSample.value)) {
+  const svg = DocumentCheck.sampleLetterSvg(SAMPLE_DOCUMENTS[index]);
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
@@ -218,7 +225,9 @@ async function scanDocument(getImage) {
   try {
     const image = await getImage();
     out.innerHTML = `<div class="flex gap-3 items-center"><img src="${image.thumb}" class="w-20 rounded border"><span class="animate-pulse text-slate-500">Yapay zekâ evrakı okuyor…</span></div>`;
-    const sample = SAMPLE_DOCUMENTS[1];
+    // Demo mode cannot read images; it answers with the sample currently selected in the scan box.
+    const sample = SAMPLE_DOCUMENTS[Number(scanSample.value)] || SAMPLE_DOCUMENTS[1];
+    const paper = sample.paper || {};
     const r = await Gemini.generateJson({
       system: `Sen bir rektörlük evrak memurunun yardımcısısın. Görseldeki resmî yazıyı oku (OCR) ve alanlara ayır.
 Okuyamadığın kısmı uydurma, boş bırak. Metni kelimesi kelimesine aktar, düzeltme yapma.
@@ -228,10 +237,10 @@ YALNIZCA şu JSON'u döndür: {"sender": "gönderen kurum/birim", "subject": "Ko
       mock: {
         sender: sample.sender,
         subject: sample.subject,
-        date: '25.11.2026',
-        number: 'E-12345678-010-2026/417',
-        body: sample.body,
-        attachments: ['Arıza tespit tutanağı (1 sayfa)'],
+        date: paper.date || null,
+        number: paper.number || null,
+        body: sample.body.split('\n').filter((l) => !/^Ek:/i.test(l.trim())).join('\n').trim(),
+        attachments: paper.attachments || [],
       },
     });
     const attachments = toList(r.attachments);

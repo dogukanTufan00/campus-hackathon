@@ -171,31 +171,42 @@ YALNIZCA şu JSON'u döndür:
   // A clearly marked SAMPLE official letter (fictional) for the rectorate "scan a paper document" demo.
   // d = { sender, subject, body } from data/samples.js
   function sampleLetterSvg(d) {
+    const paper = d.paper || {};
+    // Body without "Ek:" lines (attachments are drawn separately at the bottom); paragraphs keep a blank line.
+    const paragraphs = d.body.split('\n').filter((p) => !/^Ek:/i.test(p.trim()));
     const lines = [];
-    let line = '';
-    d.body.split(' ').forEach((w) => {
-      if ((line + ' ' + w).length > 62) {
-        lines.push(line);
-        line = w;
-      } else line = line ? `${line} ${w}` : w;
+    paragraphs.forEach((p) => {
+      if (!p.trim()) return lines.push('');
+      let line = '';
+      p.split(' ').forEach((w) => {
+        if ((line + ' ' + w).length > 62) {
+          lines.push(line);
+          line = w;
+        } else line = line ? `${line} ${w}` : w;
+      });
+      lines.push(line);
     });
-    lines.push(line);
+    const letterhead = (paper.letterhead || ['T.C.', 'ÖRNEK ÜNİVERSİTESİ', d.sender.toLocaleUpperCase('tr')])
+      .map((l, i) => `<text x="410" y="${80 + i * 32}" text-anchor="middle" font-weight="700">${esc(l)}</text>`)
+      .join('');
     const body = lines.map((l, i) => `<text x="80" y="${420 + i * 34}">${esc(l)}</text>`).join('');
+    const end = 420 + lines.length * 34;
+    const attachments = (paper.attachments || [])
+      .map((a, i) => `<text x="80" y="${end + 170 + i * 30}">${i === 0 ? 'Ek' + (paper.attachments.length > 1 ? 'ler' : '') + ':' : ''}</text><text x="150" y="${end + 170 + i * 30}">${paper.attachments.length > 1 ? i + 1 + '. ' : ''}${esc(a)}</text>`)
+      .join('');
     return `<svg xmlns="http://www.w3.org/2000/svg" width="820" height="1100" viewBox="0 0 820 1100">
     <rect width="820" height="1100" fill="#fffef9"/>
     <text x="410" y="560" font-size="120" fill="#e11d48" fill-opacity="0.08" text-anchor="middle" transform="rotate(-30 410 560)" font-family="Arial" font-weight="700">ÖRNEKTİR</text>
     <g font-family="Times New Roman, serif" font-size="22" fill="#111">
-      <text x="410" y="80" text-anchor="middle" font-weight="700">T.C.</text>
-      <text x="410" y="112" text-anchor="middle" font-weight="700">ÖRNEK ÜNİVERSİTESİ</text>
-      <text x="410" y="144" text-anchor="middle" font-weight="700">${esc(d.sender.toLocaleUpperCase('tr'))}</text>
-      <text x="80" y="220">Sayı  : E-12345678-010-2026/417</text>
-      <text x="600" y="220">25.11.2026</text>
+      ${letterhead}
+      ${paper.number ? `<text x="80" y="220">Sayı  : ${esc(paper.number)}</text>` : ''}
+      <text x="600" y="220">${esc(paper.date || '')}</text>
       <text x="80" y="256">Konu  : ${esc(d.subject)}</text>
-      <text x="410" y="340" text-anchor="middle" font-weight="700">REKTÖRLÜK MAKAMINA</text>
+      <text x="410" y="340" text-anchor="middle" font-weight="700">${esc(paper.to || 'REKTÖRLÜK MAKAMINA')}</text>
       ${body}
-      <text x="560" y="${460 + lines.length * 34}">Dekan (Örnek)</text>
-      <text x="560" y="${494 + lines.length * 34}">e-imzalıdır</text>
-      <text x="80" y="${600 + lines.length * 34}">Ek: Arıza tespit tutanağı (1 sayfa)</text>
+      <text x="540" y="${end + 50}">${esc((paper.signer || [])[0] || '')}</text>
+      <text x="540" y="${end + 84}">${esc((paper.signer || [])[1] || '')}</text>
+      ${attachments}
     </g>
     <text x="410" y="1060" font-size="16" fill="#e11d48" text-anchor="middle" font-family="Arial">KampüsAsist demosu için hazırlanmış ÖRNEK evraktır, geçerliliği yoktur.</text>
   </svg>`;

@@ -31,35 +31,62 @@ const SAMPLE_APPLICATIONS = [
   },
 ];
 
+// `paper` describes how each sample looks as a printed letter (letterhead, number, date, signature,
+// attachments). It is used to draw the sample "scanned" documents in demo/ornek-evrak.html.
 const SAMPLE_DOCUMENTS = [
   {
     label: 'Bakanlıktan burs bilgisi talebi',
     sender: 'Örnek Bakanlığı Yükseköğretim Genel Müdürlüğü',
     subject: 'Burslu öğrenci bilgilerinin gönderilmesi',
     body: 'İlgi: 14.11.2026 tarihli toplantı.\n\nÜniversitenizde 2026-2027 eğitim-öğretim yılında kurum bursu alan lisans öğrencilerinin sayısı, burs türleri ve aylık toplam burs tutarlarının fakülte bazında hazırlanarak en geç 10.12.2026 tarihine kadar Genel Müdürlüğümüze gönderilmesini rica ederim.',
+    paper: {
+      letterhead: ['T.C.', 'ÖRNEK BAKANLIĞI', 'Yükseköğretim Genel Müdürlüğü'],
+      number: 'E-98765432-302.01-2026/5521', date: '24.11.2026', to: 'ÖRNEK ÜNİVERSİTESİ REKTÖRLÜĞÜNE',
+      signer: ['Genel Müdür (Örnek)', 'e-imzalıdır'], attachments: [],
+    },
   },
   {
     label: 'Fakülteden laboratuvar arızası',
     sender: 'Mühendislik Fakültesi Dekanlığı',
     subject: 'Bilgisayar laboratuvarı klima ve elektrik arızası',
     body: 'Fakültemiz B blok 204 numaralı bilgisayar laboratuvarında klima sistemi çalışmamakta, ayrıca iki prizde kısa devre görülmüştür. Laboratuvarda final sınavları yapılacağından arızanın acilen giderilmesi hususunda gereğini arz ederim.',
+    paper: {
+      letterhead: ['T.C.', 'ÖRNEK ÜNİVERSİTESİ', 'MÜHENDİSLİK FAKÜLTESİ DEKANLIĞI'],
+      number: 'E-12345678-010-2026/417', date: '25.11.2026', to: 'REKTÖRLÜK MAKAMINA',
+      signer: ['Dekan (Örnek)', 'e-imzalıdır'], attachments: ['Arıza tespit tutanağı (1 sayfa)'],
+    },
   },
   {
     label: 'Personel yıllık izin talebi',
     sender: 'Kütüphane ve Dokümantasyon Daire Başkanlığı',
     subject: 'Personel yıllık izin talebi',
     body: 'Daire Başkanlığımızda görevli bir memurun 22.12.2026 - 02.01.2027 tarihleri arasında 8 iş günü yıllık izin talebi ekte sunulmuştur. Bilgilerinizi ve gereğini arz ederim.\n\nEk: İzin formu (1 sayfa)',
+    paper: {
+      letterhead: ['T.C.', 'ÖRNEK ÜNİVERSİTESİ', 'Kütüphane ve Dokümantasyon Daire Başkanlığı'],
+      number: 'E-11223344-903.02-2026/88', date: '26.11.2026', to: 'REKTÖRLÜK MAKAMINA',
+      signer: ['Daire Başkanı (Örnek)', 'e-imzalıdır'], attachments: ['İzin formu (1 sayfa)'],
+    },
   },
   {
     label: 'Erasmus değişim öğrencisi kabulü',
     sender: 'Örnek Ülke Partner Üniversitesi Uluslararası Ofis',
     subject: 'Erasmus+ değişim öğrencisi kabul talebi',
     body: '20.11.2026 tarihli ve 2026/88 sayılı yazı ile partner üniversitemizden 3 öğrencinin 2027 bahar döneminde Bilgisayar Mühendisliği bölümünüzde Erasmus+ değişim öğrencisi olarak eğitim alması talep edilmiştir. Kabul mektuplarının en geç 15.12.2026 tarihine kadar gönderilmesini rica ederiz.',
+    paper: {
+      letterhead: ['ÖRNEK ÜLKE PARTNER ÜNİVERSİTESİ', 'International Office / Uluslararası Ofis'],
+      number: '2026/88', date: '20.11.2026', to: 'ÖRNEK ÜNİVERSİTESİ REKTÖRLÜĞÜNE',
+      signer: ['Erasmus+ Koordinatörü (Örnek)', 'imza'], attachments: ['Öğrenci listesi (1 sayfa)', 'Learning Agreement formları (3 adet)'],
+    },
   },
   {
     label: 'Yemekhane ihalesi itiraz dilekçesi',
     sender: 'Örnek Gıda Ltd. Şti.',
     subject: 'Merkez yemekhane yemek hizmeti ihalesine itiraz',
     body: 'Üniversitenizce 18.11.2026 tarihinde yapılan merkez yemekhane yemek hizmeti alım ihalesinde teklifimiz aşırı düşük bulunarak değerlendirme dışı bırakılmıştır. Kararın yeniden incelenmesini, aksi hâlde yasal yollara başvuracağımızı bildiririz. Cevabınızın en geç 05.12.2026 tarihine kadar tarafımıza iletilmesini rica ederiz.',
+    paper: {
+      letterhead: ['ÖRNEK GIDA LTD. ŞTİ.', 'Örnek Mah. Örnek Cad. No: 1 · Örnek İli'],
+      number: null, date: '27.11.2026', to: 'ÖRNEK ÜNİVERSİTESİ REKTÖRLÜĞÜNE',
+      signer: ['Şirket Yetkilisi (Örnek)', 'Kaşe / İmza'], attachments: ['İhale teklif mektubu sureti (2 sayfa)'],
+    },
   },
 ];

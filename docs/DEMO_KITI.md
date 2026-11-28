@@ -67,7 +67,8 @@ Ardından **📊 İstatistik ve içgörü → İçgörü üret**: kazanılan sü
 | Personel yıllık izin talebi | Personel, Düşük, son tarih yok | İzin tarihlerini son tarih sanmama |
 
 **Kâğıt evrak (yeni):** "📷 Kâğıt evrak mı?" kutusunda
-- Güvenli: **Örnek taranmış evrak (demo)** → yapay zekâ görseli okur, gönderen / konu / tarih / sayı / ekleri çıkarır ve formu doldurur.
+- Güvenli: kutudaki listeden evrakı seç → **Seçili örneği tara (demo)** → yapay zekâ görseli okur, gönderen / konu / tarih / sayı / ekleri çıkarır ve formu doldurur. 5 evrakın her birinin kendi kâğıt görünümü var (antet, sayı, imza, ekler).
+- Kâğıdı görmek/yazdırmak için: **Seçili evrakı ayrı sekmede aç ↗** (`demo/ornek-evrak.html?i=0…4`).
 - Etkileyici: telefonda **📷 Evrakı fotoğrafla / tara** ile gerçek bir kâğıt yazının fotoğrafını çek (kurgusal içerikli olsun).
 Sonra normal akış: **🤖 Yapay zekâ ile işle**.
 
