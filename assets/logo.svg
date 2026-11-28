@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 64" role="img" aria-label="KampüsAsist">
+  <defs>
+    <linearGradient id="ka-bg2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#004280"/>
+      <stop offset="1" stop-color="#0077BE"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#ka-bg2)"/>
+  <path d="M19 13h18l9 9v27a3 3 0 0 1-3 3H19a3 3 0 0 1-3-3V16a3 3 0 0 1 3-3z" fill="#ffffff"/>
+  <path d="M37 13v6a3 3 0 0 0 3 3h6z" fill="#add5ef"/>
+  <rect x="21" y="25" width="13" height="3" rx="1.5" fill="#add5ef"/>
+  <rect x="21" y="31" width="19" height="3" rx="1.5" fill="#d6eaf7"/>
+  <path d="M22 42.5l4.2 4.2L35 38" fill="none" stroke="#004280" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M48 36c.8 4.6 2.4 6.2 7 7-4.6.8-6.2 2.4-7 7-.8-4.6-2.4-6.2-7-7 4.6-.8 6.2-2.4 7-7z" fill="#7dbbe3" stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round"/>
+  <text x="78" y="42" font-family="'Plus Jakarta Sans', Inter, system-ui, sans-serif" font-size="30" font-weight="800" fill="#004280" letter-spacing="-0.5">Kampüs<tspan fill="#0077BE">Asist</tspan></text>
+</svg>
