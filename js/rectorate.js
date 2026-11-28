@@ -202,6 +202,95 @@ function showAnalysis(out, doc, r) {
 }
 
 
+// ---------- Scan a paper document: the AI reads the photo and fills the form ----------
+// Draws a clearly marked SAMPLE official letter (the lab-failure sample) as an image for the demo.
+function sampleLetterImage() {
+  const d = SAMPLE_DOCUMENTS[1];
+  const words = d.body.split(' ');
+  const lines = [];
+  let line = '';
+  words.forEach((w) => {
+    if ((line + ' ' + w).length > 62) {
+      lines.push(line);
+      line = w;
+    } else line = line ? `${line} ${w}` : w;
+  });
+  lines.push(line);
+  const body = lines.map((l, i) => `<text x="80" y="${420 + i * 34}">${esc(l)}</text>`).join('');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="820" height="1100" viewBox="0 0 820 1100">
+    <rect width="820" height="1100" fill="#fffef9"/>
+    <text x="410" y="560" font-size="120" fill="#e11d48" fill-opacity="0.08" text-anchor="middle" transform="rotate(-30 410 560)" font-family="Arial" font-weight="700">ÖRNEKTİR</text>
+    <g font-family="Times New Roman, serif" font-size="22" fill="#111">
+      <text x="410" y="80" text-anchor="middle" font-weight="700">T.C.</text>
+      <text x="410" y="112" text-anchor="middle" font-weight="700">ÖRNEK ÜNİVERSİTESİ</text>
+      <text x="410" y="144" text-anchor="middle" font-weight="700">${esc(d.sender.toLocaleUpperCase('tr'))}</text>
+      <text x="80" y="220">Sayı  : E-12345678-010-2026/417</text>
+      <text x="600" y="220">25.11.2026</text>
+      <text x="80" y="256">Konu  : ${esc(d.subject)}</text>
+      <text x="410" y="340" text-anchor="middle" font-weight="700">REKTÖRLÜK MAKAMINA</text>
+      ${body}
+      <text x="560" y="${460 + lines.length * 34}">Dekan (Örnek)</text>
+      <text x="560" y="${494 + lines.length * 34}">e-imzalıdır</text>
+      <text x="80" y="${600 + lines.length * 34}">Ek: Arıza tespit tutanağı (1 sayfa)</text>
+    </g>
+    <text x="410" y="1060" font-size="16" fill="#e11d48" text-anchor="middle" font-family="Arial">KampüsAsist demosu için hazırlanmış ÖRNEK evraktır, geçerliliği yoktur.</text>
+  </svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+async function scanDocument(getImage) {
+  const out = document.getElementById('scanResult');
+  const controls = [document.getElementById('sampleScanBtn'), document.getElementById('scanInput')];
+  controls.forEach((c) => (c.disabled = true));
+  out.innerHTML = '<span class="animate-pulse text-slate-500">Yapay zekâ evrakı okuyor…</span>';
+  try {
+    const image = await getImage();
+    out.innerHTML = `<div class="flex gap-3 items-center"><img src="${image.thumb}" class="w-20 rounded border"><span class="animate-pulse text-slate-500">Yapay zekâ evrakı okuyor…</span></div>`;
+    const sample = SAMPLE_DOCUMENTS[1];
+    const r = await Gemini.generateJson({
+      system: `Sen bir rektörlük evrak memurunun yardımcısısın. Görseldeki resmî yazıyı oku (OCR) ve alanlara ayır.
+Okuyamadığın kısmı uydurma, boş bırak. Metni kelimesi kelimesine aktar, düzeltme yapma.
+YALNIZCA şu JSON'u döndür: {"sender": "gönderen kurum/birim", "subject": "Konu satırı", "date": "GG.AA.YYYY veya null", "number": "Sayı veya null", "body": "yazının gövde metni", "attachments": ["Ek: ..."]}`,
+      messages: [{ role: 'user', text: 'Bu taranmış resmî yazıyı oku.' }],
+      images: [{ mimeType: image.mimeType, data: image.data }],
+      mock: {
+        sender: sample.sender,
+        subject: sample.subject,
+        date: '25.11.2026',
+        number: 'E-12345678-010-2026/417',
+        body: sample.body,
+        attachments: ['Arıza tespit tutanağı (1 sayfa)'],
+      },
+    });
+    const attachments = toList(r.attachments);
+    const ref = r.date ? `İlgi: ${r.date} tarihli ${r.number ? 've ' + r.number + ' sayılı ' : ''}yazı.\n\n` : '';
+    document.getElementById('docSender').value = r.sender || '';
+    document.getElementById('docSubject').value = r.subject || '';
+    document.getElementById('docBody').value =
+      `${ref}${r.body || ''}${attachments.length ? '\n\n' + attachments.map((a) => (a.startsWith('Ek') ? a : `Ek: ${a}`)).join('\n') : ''}`;
+    document.getElementById('analysis').innerHTML = '';
+    out.innerHTML = `
+      <div class="flex gap-3 items-start">
+        <img src="${image.thumb}" alt="Taranan evrak" class="w-20 rounded border shrink-0">
+        <div class="text-xs space-y-1">
+          <div>${badge('✅ Evrak okundu, form dolduruldu', 'bg-emerald-100 text-emerald-700')}</div>
+          <div class="text-slate-600">${esc(r.sender || '-')} · ${esc(r.date || 'tarih okunamadı')} · Sayı: ${esc(r.number || '-')}</div>
+          ${attachments.length ? `<div>📎 Ekler: ${attachments.map(esc).join(', ')}</div>` : '<div class="text-slate-500">Ek bulunamadı.</div>'}
+          <div class="text-slate-500">Metni kontrol et, sonra "Yapay zekâ ile işle"ye bas.</div>
+        </div>
+      </div>`;
+  } catch (err) {
+    out.innerHTML = '';
+    toast(err.message, 'error');
+  } finally {
+    controls.forEach((c) => (c.disabled = false));
+  }
+}
+
+document.getElementById('scanInput').onchange = (e) =>
+  e.target.files[0] && scanDocument(() => DocumentCheck.fromFile(e.target.files[0]));
+document.getElementById('sampleScanBtn').onclick = () => scanDocument(() => DocumentCheck.prepareImage(sampleLetterImage()));
+
 // ---------- Notes -> official letter ----------
 document.getElementById('letterBtn').onclick = async () => {
   const to = document.getElementById('letterTo').value.trim();

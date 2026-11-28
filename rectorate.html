@@ -29,6 +29,16 @@
             <option value="">Örnek evrak seç…</option>
           </select>
         </div>
+        <div class="bg-slate-50 rounded-lg p-3 space-y-2">
+          <div class="font-medium">📷 Kâğıt evrak mı? Fotoğrafla, yapay zekâ okusun</div>
+          <div class="flex gap-2 flex-wrap">
+            <label class="px-3 py-2 rounded-lg border bg-white cursor-pointer">📷 Evrakı fotoğrafla / tara
+              <input id="scanInput" type="file" accept="image/*" capture="environment" class="hidden">
+            </label>
+            <button id="sampleScanBtn" type="button" class="px-3 py-2 rounded-lg border bg-white">Örnek taranmış evrak (demo)</button>
+          </div>
+          <div id="scanResult"></div>
+        </div>
         <input id="docSender" class="w-full border rounded-lg px-3 py-2" placeholder="Gönderen kurum/birim">
         <input id="docSubject" class="w-full border rounded-lg px-3 py-2" placeholder="Konu">
         <textarea id="docBody" class="w-full border rounded-lg px-3 py-2" rows="6" placeholder="Evrak metnini yapıştır"></textarea>
@@ -56,6 +66,7 @@
   <script src="js/gemini.js?v=9"></script>
   <script src="data/regulations.js?v=3"></script>
   <script src="data/samples.js?v=4"></script>
-  <script src="js/rectorate.js?v=8"></script>
+  <script src="js/documents.js?v=4"></script>
+  <script src="js/rectorate.js?v=9"></script>
 </body>
 </html>

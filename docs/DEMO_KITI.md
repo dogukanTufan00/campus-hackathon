@@ -64,6 +64,11 @@ Ardından **📊 İstatistik ve içgörü → İçgörü üret**: kazanılan sü
 | Yemekhane ihalesi itiraz dilekçesi | Hukuk Müşavirliği, son tarih 05.12.2026 | "Yasal yol" riskini yakalama |
 | Personel yıllık izin talebi | Personel, Düşük, son tarih yok | İzin tarihlerini son tarih sanmama |
 
+**Kâğıt evrak (yeni):** "📷 Kâğıt evrak mı?" kutusunda
+- Güvenli: **Örnek taranmış evrak (demo)** → yapay zekâ görseli okur, gönderen / konu / tarih / sayı / ekleri çıkarır ve formu doldurur.
+- Etkileyici: telefonda **📷 Evrakı fotoğrafla / tara** ile gerçek bir kâğıt yazının fotoğrafını çek (kurgusal içerikli olsun).
+Sonra normal akış: **🤖 Yapay zekâ ile işle**.
+
 Akış: evrak seç → **🤖 Yapay zekâ ile işle** → birimi değiştir (taslak da değişir: *memur karar verir*) →
 **Onayla ve havale et** → **🗃️ Evrak kaydı**.
 
