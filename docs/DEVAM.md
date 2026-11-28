@@ -21,7 +21,7 @@ Dosya sahipliği `AGENTS.md`'de. Herkes `main`'de, yalnızca kendi dosyalarında
 |---|---|---|---|
 | Çekirdek + 3 modül MVP | Doğukan | - | bitti |
 | Gemini anahtarıyla uçtan uca test | Doğukan | - | bitti (öğrenci ekranı çalışıyor) |
-| Görsel kimlik: renk, yazı tipi, logo, giriş sayfası | Salih | `js/theme.js`, `css/theme.css`, `index.html`, `assets/` | bekliyor |
+| Görsel kimlik: PAÜ renklerine uyumlu palet, yazı tipi, KampüsAsist logosu, giriş sayfası | Salih | `js/theme.js`, `css/theme.css`, `index.html`, `assets/` | bekliyor |
 | Sunum metni ve demo senaryosu | Salih | `docs/SUNUM.md` | bekliyor |
 | Ek: istatistik paneli (personel) | Doğukan | `js/stats.js`, `staff.html` | bekliyor |
 | Ek: toplantı notu → yönetim kurulu kararı | Doğukan | `js/rectorate.js`, `rectorate.html` | bekliyor |

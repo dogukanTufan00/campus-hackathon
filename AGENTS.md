@@ -14,14 +14,35 @@ kullanıcısına "bu dosya diğer kişinin, ona şunu söyle" der.
 | **Doğukan (özellikler)** | `student.html`, `staff.html`, `rectorate.html`, `js/student.js`, `js/staff.js`, `js/rectorate.js`, `js/stats.js` |
 | **Ortak (değiştirmeden önce diğerine haber ver)** | `js/common.js`, `js/gemini.js`, `js/store.js`, `data/*`, `AGENTS.md`, `docs/DEVAM.md` |
 
+Renk kararı: palet **Pamukkale Üniversitesi kurumsal renklerine** uyumlu olacak. Renk kodlarını PAÜ'nün
+resmî kurumsal kimlik sayfasından/kılavuzundan al, tahmin etme. Yalnızca renkler kullanılır: PAÜ logosu
+ve "resmî PAÜ sistemi" izlenimi verecek ifade kullanılmaz; uygulama adı KampüsAsist, kurum adı "Örnek
+Üniversitesi" kalır (gerçek bir kurumu taklit etmemek için).
+
 Tasarım notu: sayfalar Tailwind sınıflarını kullanır (ör. `bg-indigo-600`). `js/theme.js` içinde `indigo`
 marka rengine eşlenmiştir; rengi orada değiştirmek tüm sayfaları değiştirir, sayfa dosyalarına dokunmak gerekmez.
 
-## Git akışı (hackathon için sade)
-- Herkes `main` üzerinde çalışır, ama yalnızca kendi dosyalarında.
-- İşe başlamadan ve her push'tan önce: `git pull --rebase`
-- Küçük ve sık commit: `git add <kendi dosyaların>` → `git commit -m "..."` → `git pull --rebase` → `git push`
-- `git add .` yerine kendi dosyalarını ekle; yanlışlıkla diğerinin dosyasını göndermeyi önler.
+## Git akışı (pull/push'u ajan yapar, `main` asla bozulmaz)
+Herkes `main` üzerinde, yalnızca kendi dosyalarında çalışır. Pull ve push'u kullanıcı değil **ajan** yapar,
+her seferinde şu sırayla:
+
+1. **İşe başlarken:** `git pull --rebase`
+2. **Push'tan önce kontrol:** sitede değişen sayfayı yerelde aç (`python -m http.server 8765`), sayfa açılıyor
+   ve tarayıcı konsolunda kırmızı JavaScript hatası yok. Bozuk kod `main`'e gönderilmez.
+3. **Yalnızca kendi dosyalarını ekle:** `git add <dosya1> <dosya2>` (`git add .` kullanma), `git status` ile
+   listede başkasının dosyası olmadığını doğrula.
+4. `git commit -m "<kısa İngilizce mesaj>"`
+5. `git pull --rebase` → sonra `git push`
+
+Yasaklar ve durma noktaları:
+- `git push --force`, `git reset --hard`, `git checkout -- .`, `git clean` **yasak** (diğerinin işini siler).
+- `git pull --rebase` çakışma (conflict) verirse: **dur**, `git rebase --abort` yap ve kullanıcıya hangi
+  dosyada çakışma olduğunu söyle. Çakışmayı tahminle çözme.
+- Push reddedilirse (`rejected`, `non-fast-forward`): yeniden `git pull --rebase`, sonra push. Zorlama yok.
+
+Geri dönüş noktası: çalıştığı bilinen sürümler `demo-stable-N` etiketiyle işaretlenir. `main` bozulursa
+kullanıcıya `git log --oneline` ile hangi commit'in bozduğunu göster; geri almak için `git revert <commit>`
+öner (geçmişi silmez). Etiketi yalnızca Doğukan'ın ajanı oluşturur.
 
 ## Kod kuralları
 - Yeni yapay zekâ özelliği: `Gemini.generateJson({ system, messages, mock })` kullan; `mock` zorunlu
