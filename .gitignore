@@ -1,0 +1,21 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Node / Python / Flutter build output
+node_modules/
+__pycache__/
+.venv/
+build/
+dist/
+.dart_tool/
+
+# Local agent settings
+.claude/settings.local.json
