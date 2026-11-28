@@ -41,3 +41,8 @@ Team: [@dogukanTufan00](https://github.com/dogukanTufan00), [@msgozer](https://g
 
 ## AI assistance
 This project was developed with the help of AI coding assistants (Claude Code, Antigravity).
+
+## License
+Copyright © 2026 Doğukan Tufan and Mehmet Salih Gözer. All rights reserved. (Tüm hakları saklıdır.)
+
+No license is granted to use, copy, modify or distribute this code without written permission from the authors.
