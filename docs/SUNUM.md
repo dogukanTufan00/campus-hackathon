@@ -44,7 +44,6 @@ KampüsAsist bu yükü üç ekranda yapay zekâya veriyor. Sloganımız: bürokr
    - Model yine de bir şey sorarsa tam cümleyle cevap ver (ör. *"Raporum 24–26 Kasım, ders Veri Yapıları."*; İngilizcede *"My report was from 24 to 26 November."*). Kısa cevapta uygulama dili yanlış tahmin edebiliyor.
    - Asistan eksik bilgi sorarsa kısa cevap ver; **dilekçe** kartı oluşunca **Örnek rapor kullan (demo)** ile raporu ekle → yapay zekâ ad ve tarihleri okuyup başvuruyla karşılaştırır (gerçek rapor yükleme, örnek belgeyi kullan). Sonra "gönderiyorum" de ve gönder.
    - (Süre kalırsa, 10 sn) Hazır İngilizce örneğe tıkla: "I had a medical report from 24 to 26 November and missed my Data Structures midterm…" → cevap İngilizce, dilekçe Türkçe + İngilizce çeviri.
-   - Demo modunda (anahtarsız) dilekçedeki ders adı "………" boş kalıyor; canlı modda model dolduruyor. Demo modunda gösterirsen bunu dilekçe kartında üstüne gelmeden geç.
 2. **Öğrenci İşleri (30 sn)** — `Öğrenci İşleri` sekmesi.
    - Az önce gönderilen başvuru listede: **özet, öncelik, önerilen karar** ve **📎 belgenin yapay zekâ ön incelemesi**.
    - **🤖 Yanıt taslağı yaz** → taslak gelir → **Onayla**. "Kararı veren memur" cümlesini burada söyle.
