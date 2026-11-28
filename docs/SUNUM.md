@@ -1,6 +1,6 @@
 # KampüsAsist — Sunum (3 dk) ve demo senaryosu
 
-Süre planı: konuşma ~1:30 + canlı demo ~1:20 + kapanış ~0:10. Süre dolunca sunum kesilir; demo uzarsa 3. adımı atla.
+Süre planı: konuşma ~1:40 + canlı demo ~1:20. Metin sıkı; provada uzarsa önce demodaki rektörlük adımını, sonra problem bölümündeki rektörlük cümlesini kes. Süre dolunca sunum kesilir; demo uzarsa 3. adımı atla.
 
 ## Hazırlık (sunumdan önce)
 - `python -m http.server 8765` açık, tarayıcıda http://localhost:8765 açık.
@@ -22,10 +22,10 @@ KampüsAsist bu yükü üç ekranda yapay zekâya veriyor. Sloganımız: bürokr
 
 **→ Canlı demo (1:00–2:20)** — aşağıdaki senaryo.
 
-**3. Yapay zekâ nasıl kullanıldı (2:20–2:40)**
-Ürünün kalbinde Google Gemini var, ama ona yönetmeliği ezberletmiyoruz; ona araç veriyoruz. Model bir soru gelince kendisi karar veriyor: yönetmelikte arama yapıyor, ilgili maddeyi getiriyor, akademik takvime bakıyor. Son tarih hesabını ise asla kendisi yapmıyor, iş günü hesaplayan aracı çağırıyor. Yani hesap kodda, dil modelde. Ekranda hangi aracı kullandığını da gösteriyoruz. Araçla bulamadığı madde numarasını yazamıyor; böylece uydurma azalıyor. İnternet giderse sistem örnek cevaplarla çalışmaya devam ediyor.
+**3. Yapay zekâ nasıl kullanıldı + mühendislik kararımız (2:20–2:45)**
+Ürünün kalbinde Google Gemini var. İlk sürümde yönetmeliğin tamamını her soruda modele gönderiyorduk. Jürinin önerisiyle araç kullanımına, yani function calling'e geçtik: model yönetmelikte kendisi arıyor, maddeyi getiriyor, son tarihi iş günü hesaplayan koda hesaplatıyor. Ama ilk hâliyle bir cevap 5 istek ve 75 saniye sürdü. Aramayı yerelde yapıp gereksiz araç çağrılarını engelledik: 1–2 isteğe ve 32 saniyeye indi. Son olarak modelleri ölçüp hafif "lite" modele geçtik: cevap artık yaklaşık 3 saniye. Hesap kodda, dil modelde; araçla bulamadığı maddeyi yazamıyor, kullandığı araçlar da ekranda görünüyor.
 
-**4. Değer (2:40–3:00)**
+**4. Değer (2:45–3:00)**
 Öğrenci gişeye gitmeden doğru dilekçeyi ilk seferde veriyor. Memur okumaya değil karar vermeye zaman ayırıyor. Ve en önemlisi: yapay zekâ hiçbir zaman karar vermiyor, her başvuru bir insanın onayından geçiyor. Aynı "oku, sınıflandır, kontrol et, taslak yaz" deseni her birime uygulanabiliyor. Sıradaki adımımız gerçek öğrenci bilgi sistemiyle entegrasyon. Teşekkürler.
 
 ## Demo senaryosu (~1:20)
@@ -33,6 +33,7 @@ KampüsAsist bu yükü üç ekranda yapay zekâya veriyor. Sloganımız: bürokr
 1. **Öğrenci (40 sn)** — `Öğrenci` sekmesi.
    - Hazır örneğe tıkla: **"Hastaydım, raporluyken vizeye giremedim. Ne yapmalıyım?"**
    - Göster: cevabın altındaki gri satırlar = yapay zekânın kullandığı araçlar (🔎 yönetmelikte arandı → Madde 20, 🧮 +5 iş günü = son tarih). "Tarihi model değil kod hesapladı" de.
+   - (Opsiyonel, 5 sn) 🔊'yi aç: cevap sesli okunur. 🎤 ile soru sormak da mümkün; salon gürültülüyse canlıda deneme, sadece söyle: "görme engelli öğrenci için sesli de çalışıyor".
    - Asistan eksik bilgi sorarsa kısa cevap ver; **dilekçe** oluşunca "resmî dilekçe hazır, gönderiyorum" de ve gönder.
 2. **Öğrenci İşleri (30 sn)** — `Öğrenci İşleri` sekmesi.
    - Az önce gönderilen başvuru listede: **özet, öncelik, önerilen karar**.
@@ -48,5 +49,7 @@ Bir şey takılırsa: "Canlı ortamda model yoğun, kaydı gösteriyorum" deyip 
 - **Veri gizliliği?** Demoda gerçek kişi verisi yok, tüm veriler örnek. Gerçekte öğrenci numarası gibi kişisel veriler maskelenerek gönderilir ya da kurum içi/yerel model kullanılır (KVKK).
 - **Maliyet?** Bir başvuru birkaç kuruşluk tek-iki model çağrısı; memurun harcadığı dakikalara göre çok ucuz. Flash sınıfı model yeterli.
 - **Yanlış cevap / halüsinasyon?** Model yönetmeliği araçla arıyor; araç sonucunda olmayan maddeyi yazmaması kuralı var, tarih hesabını kod yapıyor ve kullandığı araçlar ekranda görünüyor. Kararı her zaman insan veriyor.
+- **Ölçümler nasıl yapıldı / ne kadar güvenilir?** Aynı soruyu her sürümde çalıştırıp istek sayısını ve süreyi ölçtük (75 sn → 32 sn → ~3 sn). Ücretsiz katmanda süre, Google'ın o anki yoğunluğuna göre değişebilir.
+- **"Yerel arama" ne?** Yönetmelik maddeleri tarayıcıda kelime eşleştirmesiyle puanlanıp en ilgili maddeler modele veriliyor (basit bir RAG). Sonraki adım: anlamsal arama için embedding + vektör veritabanı.
 - **Neden araç (function calling)?** Yönetmelik büyüdükçe hepsini prompt'a koymak pahalı ve hatalı; araçla model sadece gereken maddeyi çekiyor. Sonraki adım: aynı araçları MCP sunucusu olarak paketlemek, başka yapay zekâ istemcileri de kullanabilsin.
 - **Gerçek kampüse entegrasyon?** Öğrenci bilgi sistemi ve elektronik belge yönetim sistemiyle bağlantı, kurum hesabıyla giriş ve gerçek yönetmelik metinleri. Arayüz ve yapay zekâ akışı hazır.
