@@ -3,6 +3,7 @@
 Süre planı: konuşma ~1:40 + canlı demo ~1:20. Metin sıkı; provada uzarsa önce demodaki rektörlük adımını, sonra problem bölümündeki rektörlük cümlesini kes. Süre dolunca sunum kesilir; demo uzarsa 3. adımı atla.
 
 ## Hazırlık (sunumdan önce)
+- **Demo kiti: `docs/DEMO_KITI.md`** (profil bilgileri, yazdırılabilir örnek rapor, jüri kendi örneğini isterse kopyala-yapıştır metinler, yedek video akışı).
 - `python -m http.server 8765` açık, tarayıcıda http://localhost:8765 açık.
 - Logo: `assets/logo.svg` (açık zemin), `assets/logo-white.svg` (koyu zemin), `assets/logo-mark.svg` (yalnız ikon).
 - Sağ üstte **Gemini bağlı** yazıyor (değilse ⚙ → anahtar). Anahtar yoksa demo modu da aynı akışı örnek cevaplarla gösterir.
