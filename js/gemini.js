@@ -79,9 +79,10 @@ const Gemini = (() => {
   }
 
   // Short thinking = fast answers. The parameter name differs per model generation.
-  function thinkingConfigFor(model) {
+  // fast = true: least possible thinking (used in the tool loop, where each step is a separate request).
+  function thinkingConfigFor(model, fast = false) {
     const v = versionOf(model);
-    if (v >= 3) return { thinkingLevel: 'low' };
+    if (v >= 3) return { thinkingLevel: fast ? 'minimal' : 'low' };
     if (v >= 2.5) return { thinkingBudget: 0 };
     return null;
   }
@@ -195,23 +196,27 @@ const Gemini = (() => {
    * @param {Function} [options.onToolCall] called with (name, args, result) for the UI
    * @param {number} [options.maxSteps]
    */
-  async function generateWithTools({ system, messages, declarations, handlers, onToolCall, maxSteps = 6 }) {
+  async function generateWithTools({ system, messages, declarations, handlers, onToolCall, maxSteps = 6, fast = false }) {
     const key = Settings.getApiKey();
     if (!key) throw new Error('generateWithTools needs an API key; use the mock path in demo mode.');
 
     const problems = [];
     for (const model of await modelOrder(key)) {
-      const state = { thinking: thinkingConfigFor(model) };
+      const state = { thinking: thinkingConfigFor(model, fast) };
       const contents = toContents(messages);
       // Note: JSON mode (responseMimeType) is not combined with tools, so the prompt asks for JSON.
+      let lastStep = false;
       const buildBody = (thinking) => ({
         systemInstruction: { parts: [{ text: system }] },
         contents,
         tools: [{ functionDeclarations: declarations }],
+        // On the last step tools are switched off, so the model must write its answer.
+        ...(lastStep ? { toolConfig: { functionCallingConfig: { mode: 'NONE' } } } : {}),
         generationConfig: { temperature: 0.2, ...(thinking ? { thinkingConfig: thinking } : {}) },
       });
       try {
         for (let step = 1; step <= maxSteps; step++) {
+          lastStep = step === maxSteps;
           const data = await postWithThinking(model, key, buildBody, state);
           const content = data.candidates?.[0]?.content;
           const calls = (content?.parts || []).filter((p) => p.functionCall);

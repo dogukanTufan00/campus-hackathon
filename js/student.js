@@ -41,16 +41,23 @@ document.querySelectorAll('.tab').forEach((b) => (b.onclick = () => showTab(b.da
 // ---------- AI prompt ----------
 // withTools = true: the model gets no regulation text, it must look things up with tools.
 // withTools = false (fallback): the whole regulation is pasted into the prompt, as before.
-function buildSystemPrompt(withTools) {
+// preSearch: articles we already found for the student's message (sent with the prompt to save a round trip).
+function buildSystemPrompt(withTools, preSearch) {
   const p = Store.getProfile();
   const now = new Date();
   const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const knowledge = withTools
-    ? `BİLGİ KAYNAĞIN ARAÇLARDIR (yönetmelik metni sana verilmedi, ezberden cevap verme):
-- Yönetmelikle ilgili her soruda önce search_regulation ile ara; gerekirse get_article ile maddenin tamamını oku.
-- Tarih, sınav haftası, son başvuru tarihi için get_academic_calendar kullan.
-- Süre/son tarih hesabını ASLA kendin yapma: add_business_days ve business_days_between araçlarını kullan.
-- Araç sonucunda olmayan bir madde numarası yazma.`
+    ? `BİLGİ KAYNAĞIN: yönetmeliğin tamamı sana verilmedi. Öğrencinin mesajı için ön arama yapıldı:
+ÖN ARAMA SONUÇLARI:
+${(preSearch?.found ? preSearch.articles : ['(eşleşme yok)']).join('\n')}
+
+${ACADEMIC_CALENDAR}
+
+ARAÇ KURALLARI (hız önemli, gereksiz araç çağırma):
+- Ön arama sonuçları yeterliyse tekrar arama YAPMA. Yalnızca başka bir maddeye ihtiyaç varsa search_regulation veya get_article kullan.
+- Süre/son tarih hesabını ASLA kendin yapma: add_business_days / business_days_between kullan.
+- Gereken tüm araçları TEK TURDA birlikte çağır; sonra doğrudan son JSON cevabını yaz.
+- Ön arama ya da araç sonucunda olmayan bir madde numarası yazma.`
     : `BİLGİ KAYNAĞIN (yalnızca bunu kullan, madde uydurma):
 ${REGULATION_TEXT}
 ${ACADEMIC_CALENDAR}`;
@@ -216,8 +223,13 @@ async function send(text) {
       toolLabels.push(...(result._tools || []));
     } else {
       try {
+        // Retrieval step done locally (instant): search the regulation with the student's own words.
+        const preSearch = RegulationTools.handlers.search_regulation({ query: text });
+        onToolCall('search_regulation', { query: text.slice(0, 40) }, preSearch);
         result = await Gemini.generateWithTools({
-          system: buildSystemPrompt(true),
+          system: buildSystemPrompt(true, preSearch),
+          fast: true,
+          maxSteps: 4,
           messages: conversation,
           declarations: RegulationTools.declarations,
           handlers: RegulationTools.handlers,
