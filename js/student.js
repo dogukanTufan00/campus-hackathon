@@ -126,6 +126,12 @@ function mockReply(userText) {
   const freezeFollowUp = prev?.intent === 'COLLECTING' && (prev.citations || []).includes('Madde 30') && !otherTopic;
   // Topic words win over "hasta/rapor": "Annem hasta, kayıt dondurmak istiyorum" is a freeze request.
   const notMakeup = /(dondur|itiraz|notuma|appeal|grade|freeze)/.test(t);
+  // Demo mode: take the course name from the student's own words if they gave one ("my Data Structures midterm",
+  // "Veri Yapıları vizesine"); otherwise leave a blank for the student to fill in.
+  const courseMatch =
+    userText.match(/my ([A-Za-z][A-Za-z ]+?) (?:midterm|exam)/i) ||
+    userText.match(/([A-ZÇĞİÖŞÜ][a-zçğıöşü]+(?: [A-ZÇĞİÖŞÜ][a-zçğıöşü]+)*) (?:vizesine|dersinin|dersi|sınavına)/);
+  const course = courseMatch ? courseMatch[1].trim() : '';
   if (!freezeFollowUp && !notMakeup && (english || /(hasta|rapor|mazeret|vize|giremedim)/.test(t))) {
     return {
       reply: english
@@ -142,14 +148,14 @@ function mockReply(userText) {
         eligible: true,
         eligibilityReason: 'Rapor 26 Kasım 2026\'da bitti; 5 iş günlük süre 3 Aralık 2026\'da doluyor.',
         requiredDocs: ['Sağlık raporu'],
-        summary: 'Sağlık raporu nedeniyle 25 Kasım vizesine giremeyen öğrenci mazeret sınavı talep ediyor.',
+        summary: `Sağlık raporu nedeniyle 25 Kasım ${course ? course + ' ' : ''}vizesine giremeyen öğrenci mazeret sınavı talep ediyor.`,
         priority: 'HIGH',
         decidedBy: 'Fakülte Yönetim Kurulu',
         suggestedDecision: 'APPROVE',
         suggestedReason: 'Başvuru süresinde ve rapor ekli; Madde 20 şartları sağlanıyor.',
-        text: `${UNIVERSITY_NAME.toLocaleUpperCase('tr')}\n${(p.department || 'BİLGİSAYAR MÜHENDİSLİĞİ').toLocaleUpperCase('tr')} BÖLÜM BAŞKANLIĞINA\n\nBölümünüz ${p.studentNo || '...'} numaralı öğrencisiyim. 24-26 Kasım 2026 tarihleri arasında aldığım sağlık raporu nedeniyle 25 Kasım 2026 tarihinde yapılan ……………… dersinin ara sınavına giremedim. Yönetmeliğin 20. maddesi uyarınca mazeret sınavına alınmam hususunda;\n\nGereğinin yapılmasını arz ederim.\n\n${new Date().toLocaleDateString('tr-TR')}\n\nAd Soyad: ${p.name || '...'}\nÖğrenci No: ${p.studentNo || '...'}\nBölüm: ${p.department || '...'}\nİmza:\n\nEkler:\n1. Sağlık raporu (1 sayfa)`,
+        text: `${UNIVERSITY_NAME.toLocaleUpperCase('tr')}\n${(p.department || 'BİLGİSAYAR MÜHENDİSLİĞİ').toLocaleUpperCase('tr')} BÖLÜM BAŞKANLIĞINA\n\nBölümünüz ${p.studentNo || '...'} numaralı öğrencisiyim. 24-26 Kasım 2026 tarihleri arasında aldığım sağlık raporu nedeniyle 25 Kasım 2026 tarihinde yapılan ${course || '………………'} dersinin ara sınavına giremedim. Yönetmeliğin 20. maddesi uyarınca mazeret sınavına alınmam hususunda;\n\nGereğinin yapılmasını arz ederim.\n\n${new Date().toLocaleDateString('tr-TR')}\n\nAd Soyad: ${p.name || '...'}\nÖğrenci No: ${p.studentNo || '...'}\nBölüm: ${p.department || '...'}\nİmza:\n\nEkler:\n1. Sağlık raporu (1 sayfa)`,
         textTranslation: english
-          ? 'To the Head of Department: I could not attend the midterm of the course ……… on 25 November 2026 because of my medical report (24-26 November 2026). Under Article 20, I kindly request to take the make-up exam. Attachment: medical report.'
+          ? `To the Head of Department: I could not attend the ${course || '………'} midterm on 25 November 2026 because of my medical report (24-26 November 2026). Under Article 20, I kindly request to take the make-up exam. Attachment: medical report.`
           : null,
       },
     };
