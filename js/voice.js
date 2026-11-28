@@ -72,6 +72,7 @@
   let rec = null;
   let listening = false;
   let finalText = '';
+  let heard = false; // true once speech was recognized in this session
   const placeholder = input?.placeholder || '';
 
   function stopUi() {
@@ -90,8 +91,10 @@
     rec.continuous = false;
     rec.maxAlternatives = 1;
     finalText = '';
+    heard = false;
 
     rec.onresult = (e) => {
+      heard = true;
       let interim = '';
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const t = e.results[i][0].transcript;
@@ -110,8 +113,9 @@
       }
     };
     rec.onend = () => {
-      const text = (finalText || input?.value || '').trim();
-      const shouldSend = listening && finalText.trim();
+      const text = heard ? (finalText || input?.value || '').trim() : '';
+      // Also send when the user stopped early and only an interim result reached the input box.
+      const shouldSend = listening && text;
       stopUi();
       if (shouldSend && typeof send === 'function') {
         if (input) input.value = '';

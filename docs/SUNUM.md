@@ -9,6 +9,7 @@ Süre planı: konuşma ~1:40 + canlı demo ~1:20. Metin sıkı; provada uzarsa �
 - **Anahtarı kontrol et:** ⚙'deki anahtar `AIza` ile başlamalı. Uygulama yanlış metni de "Gemini bağlı" diye gösteriyor ve hata "ağ hatası" diye çıkıyor.
 - **⚙ → Kaydet'e bir kez bas** (anahtarı değiştirmeden). Bu, uygulamanın hatırladığı "son çalışan modeli" sıfırlar; yoksa bir kez yavaş modele düşmüşse ~30 sn bekletebilir.
 - **Öğrenci profilini doldur** (Ad, No, Bölüm). Boşsa örnek raporda "Demo Öğrenci" yazar ve canlı model "isim eşleşmiyor" diyebilir.
+- **Tarayıcı: Chrome ya da Edge.** Brave ve Opera'da ses tanıma "network" hatası veriyor.
 - **İnternet şart:** Tailwind ve yazı tipleri internetten yükleniyor; bağlantı yoksa site stilsiz açılır → doğrudan yedek videoya geç.
 - Personel panelinde **Örnek başvuruları yükle**'ye bir kez bas (liste dolu gelsin).
 - Yedek: aynı akışın ekran kaydı (video) masaüstünde. İnternet ya da Gemini giderse videoya geç.
