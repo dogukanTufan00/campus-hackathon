@@ -1,10 +1,11 @@
 // Thin wrapper around the Google Gemini REST API.
-// Every AI feature calls Gemini.generateJson(...) and gets a parsed JSON object back.
+// - Gemini.generateJson(...)      one request, parsed JSON answer back
+// - Gemini.generateWithTools(...) the model may call our JavaScript tools (function calling)
+//   in a loop before giving its final JSON answer
 // Without an API key the app runs in demo mode and returns the caller's mock answer.
 //
 // Resilience rules (so the live demo does not get stuck):
 // - model names are not hardcoded: we ask the API which models this key can use
-//   (Google retires old models, so a fixed list breaks over time)
 // - "thinking" is kept short, because long thinking makes answers slow
 // - every request has a timeout; a slow or failing model is skipped and the next one is tried
 // - an unparsable answer is retried once
@@ -18,10 +19,17 @@ const Gemini = (() => {
 
   const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 
-  // Models sometimes wrap JSON in ```json fences; strip them before parsing.
+  // Models sometimes wrap JSON in ```json fences or add a sentence around it.
   function parseJson(text) {
     const cleaned = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/```$/, '').trim();
-    return JSON.parse(cleaned);
+    try {
+      return JSON.parse(cleaned);
+    } catch {
+      const start = cleaned.indexOf('{');
+      const end = cleaned.lastIndexOf('}');
+      if (start === -1 || end <= start) throw new Error('no JSON object');
+      return JSON.parse(cleaned.slice(start, end + 1));
+    }
   }
 
   function versionOf(name) {
@@ -56,6 +64,20 @@ const Gemini = (() => {
     return names;
   }
 
+  async function modelOrder(key) {
+    let available = [];
+    try {
+      available = await listModels(key);
+    } catch (err) {
+      if (/geçersiz/.test(err.message)) throw err;
+      console.warn('[Gemini]', err.message);
+    }
+    const preferred = [localStorage.getItem(LAST_GOOD_KEY), Settings.getModel()].filter(Boolean);
+    const models = [...new Set([...preferred.filter((m) => !available.length || available.includes(m)), ...available])].slice(0, 5);
+    if (!models.length) models.push(Settings.getModel() || 'gemini-flash-latest');
+    return models;
+  }
+
   // Short thinking = fast answers. The parameter name differs per model generation.
   function thinkingConfigFor(model) {
     const v = versionOf(model);
@@ -67,7 +89,8 @@ const Gemini = (() => {
   // Errors that mean "this model cannot answer right now, try another one".
   class RetryableError extends Error {}
 
-  async function callModel(model, key, body) {
+  // One HTTP call to one model. Returns the raw response JSON.
+  async function postModel(model, key, body) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
     const started = performance.now();
@@ -90,15 +113,7 @@ const Gemini = (() => {
         }
         throw new Error(`Gemini hatası (${response.status}): ${detail.slice(0, 200)}`);
       }
-
-      const data = await response.json();
-      const text = (data.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('');
-      if (!text) throw new RetryableError(`${model}: boş yanıt`);
-      try {
-        return parseJson(text);
-      } catch {
-        throw new RetryableError(`${model}: JSON okunamadı`);
-      }
+      return await response.json();
     } catch (err) {
       if (err.name === 'AbortError') throw new RetryableError(`${model}: zaman aşımı`);
       if (err instanceof TypeError) throw new RetryableError(`${model}: ağ hatası`); // no internet
@@ -108,11 +123,29 @@ const Gemini = (() => {
     }
   }
 
+  // Calls postModel, and if the model rejects the thinking setting, retries once without it.
+  async function postWithThinking(model, key, buildBody, state) {
+    try {
+      return await postModel(model, key, buildBody(state.thinking));
+    } catch (err) {
+      if (err.message === 'THINKING_UNSUPPORTED' && state.thinking) {
+        state.thinking = null;
+        return postModel(model, key, buildBody(null));
+      }
+      throw err;
+    }
+  }
+
+  function answerText(data) {
+    return (data.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('');
+  }
+
+  const toContents = (messages) =>
+    messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.text }] }));
+
   /**
-   * @param {object} options
-   * @param {string} options.system   instructions (role, rules, knowledge, output format)
-   * @param {Array<{role:'user'|'assistant', text:string}>} options.messages conversation
-   * @param {object|Function} options.mock answer used in demo mode
+   * Single request, JSON answer.
+   * @param {{system:string, messages:Array<{role:string,text:string}>, mock:object|Function}} options
    */
   async function generateJson({ system, messages, mock }) {
     const key = Settings.getApiKey();
@@ -121,38 +154,28 @@ const Gemini = (() => {
       return typeof mock === 'function' ? mock() : mock;
     }
 
-    let available = [];
-    try {
-      available = await listModels(key);
-    } catch (err) {
-      if (/geçersiz/.test(err.message)) throw err;
-      console.warn('[Gemini]', err.message);
-    }
-    const preferred = [localStorage.getItem(LAST_GOOD_KEY), Settings.getModel()].filter(Boolean);
-    const models = [...new Set([...preferred.filter((m) => !available.length || available.includes(m)), ...available])].slice(0, 5);
-    if (!models.length) models.push(Settings.getModel() || 'gemini-flash-latest');
-
-    const baseBody = {
-      systemInstruction: { parts: [{ text: system }] },
-      contents: messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.text }] })),
-    };
-
     const problems = [];
-    for (const model of models) {
-      let thinking = thinkingConfigFor(model);
-      for (let attempt = 1; attempt <= 3; attempt++) {
-        const generationConfig = { responseMimeType: 'application/json', temperature: 0.3 };
-        if (thinking) generationConfig.thinkingConfig = thinking;
+    for (const model of await modelOrder(key)) {
+      const state = { thinking: thinkingConfigFor(model) };
+      const buildBody = (thinking) => ({
+        systemInstruction: { parts: [{ text: system }] },
+        contents: toContents(messages),
+        generationConfig: { responseMimeType: 'application/json', temperature: 0.3, ...(thinking ? { thinkingConfig: thinking } : {}) },
+      });
+      for (let attempt = 1; attempt <= 2; attempt++) {
         try {
-          const result = await callModel(model, key, { ...baseBody, generationConfig });
+          const text = answerText(await postWithThinking(model, key, buildBody, state));
+          if (!text) throw new RetryableError(`${model}: boş yanıt`);
+          let result;
+          try {
+            result = parseJson(text);
+          } catch {
+            throw new RetryableError(`${model}: JSON okunamadı`);
+          }
           localStorage.setItem(LAST_GOOD_KEY, model);
           return result;
         } catch (err) {
           if (!(err instanceof RetryableError)) throw err;
-          if (err.message === 'THINKING_UNSUPPORTED' && thinking) {
-            thinking = null; // this model does not accept the setting; try again without it
-            continue;
-          }
           problems.push(err.message);
           if (!err.message.includes('JSON')) break; // other problems: go to next model
         }
@@ -161,5 +184,70 @@ const Gemini = (() => {
     throw new Error(`Yapay zekâya ulaşılamadı (${problems.join('; ')}). Biraz bekleyip tekrar dene ya da Ayarlar'dan anahtarı silip demo moduna geç.`);
   }
 
-  return { generateJson, listModels };
+  /**
+   * Function calling loop: the model may call tools, we run them and send results back,
+   * until the model writes its final JSON answer.
+   * @param {object} options
+   * @param {string} options.system
+   * @param {Array<{role:string,text:string}>} options.messages
+   * @param {Array} options.declarations tool descriptions (name, description, parameters)
+   * @param {Object<string,Function>} options.handlers tool name -> JavaScript function
+   * @param {Function} [options.onToolCall] called with (name, args, result) for the UI
+   * @param {number} [options.maxSteps]
+   */
+  async function generateWithTools({ system, messages, declarations, handlers, onToolCall, maxSteps = 6 }) {
+    const key = Settings.getApiKey();
+    if (!key) throw new Error('generateWithTools needs an API key; use the mock path in demo mode.');
+
+    const problems = [];
+    for (const model of await modelOrder(key)) {
+      const state = { thinking: thinkingConfigFor(model) };
+      const contents = toContents(messages);
+      // Note: JSON mode (responseMimeType) is not combined with tools, so the prompt asks for JSON.
+      const buildBody = (thinking) => ({
+        systemInstruction: { parts: [{ text: system }] },
+        contents,
+        tools: [{ functionDeclarations: declarations }],
+        generationConfig: { temperature: 0.2, ...(thinking ? { thinkingConfig: thinking } : {}) },
+      });
+      try {
+        for (let step = 1; step <= maxSteps; step++) {
+          const data = await postWithThinking(model, key, buildBody, state);
+          const content = data.candidates?.[0]?.content;
+          const calls = (content?.parts || []).filter((p) => p.functionCall);
+
+          if (calls.length) {
+            contents.push(content); // send the model's turn back unchanged (keeps its thought signatures)
+            const responses = calls.map(({ functionCall }) => {
+              const handler = handlers[functionCall.name];
+              const args = functionCall.args || {};
+              const result = handler ? handler(args) : { error: `Bilinmeyen araç: ${functionCall.name}` };
+              console.info(`[Tool] ${functionCall.name}`, args, result);
+              onToolCall?.(functionCall.name, args, result);
+              return { functionResponse: { name: functionCall.name, response: { result } } };
+            });
+            contents.push({ role: 'user', parts: responses });
+            continue;
+          }
+
+          const text = answerText(data);
+          if (!text) throw new RetryableError(`${model}: boş yanıt`);
+          try {
+            const result = parseJson(text);
+            localStorage.setItem(LAST_GOOD_KEY, model);
+            return result;
+          } catch {
+            throw new RetryableError(`${model}: JSON okunamadı`);
+          }
+        }
+        throw new RetryableError(`${model}: çok fazla araç çağrısı`);
+      } catch (err) {
+        if (!(err instanceof RetryableError)) throw err;
+        problems.push(err.message);
+      }
+    }
+    throw new Error(`Araçlı yanıt alınamadı (${problems.join('; ')})`);
+  }
+
+  return { generateJson, generateWithTools, listModels };
 })();

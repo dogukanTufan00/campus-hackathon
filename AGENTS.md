@@ -11,7 +11,7 @@ kullanıcısına "bu dosya diğer kişinin, ona şunu söyle" der.
 | Sahip | Dosyalar |
 |---|---|
 | **Salih (tasarım + sunum)** | `js/theme.js` (renkler, yazı tipi), `css/theme.css`, `index.html` (giriş sayfası), `assets/` (logo, görseller), `docs/SUNUM.md` |
-| **Doğukan (özellikler)** | `student.html`, `staff.html`, `rectorate.html`, `js/student.js`, `js/staff.js`, `js/rectorate.js`, `js/stats.js` |
+| **Doğukan (özellikler)** | `student.html`, `staff.html`, `rectorate.html`, `js/student.js`, `js/staff.js`, `js/rectorate.js`, `js/stats.js`, `js/tools.js` |
 | **Ortak (değiştirmeden önce diğerine haber ver)** | `js/common.js`, `js/gemini.js`, `js/store.js`, `data/*`, `AGENTS.md`, `docs/DEVAM.md` |
 
 Renk kararı: palet **Pamukkale Üniversitesi kurumsal renklerine** uyumlu olacak. Renk kodlarını PAÜ'nün

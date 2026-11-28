@@ -39,15 +39,26 @@ function showTab(name) {
 document.querySelectorAll('.tab').forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
 
 // ---------- AI prompt ----------
-function buildSystemPrompt() {
+// withTools = true: the model gets no regulation text, it must look things up with tools.
+// withTools = false (fallback): the whole regulation is pasted into the prompt, as before.
+function buildSystemPrompt(withTools) {
   const p = Store.getProfile();
+  const now = new Date();
+  const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const knowledge = withTools
+    ? `BİLGİ KAYNAĞIN ARAÇLARDIR (yönetmelik metni sana verilmedi, ezberden cevap verme):
+- Yönetmelikle ilgili her soruda önce search_regulation ile ara; gerekirse get_article ile maddenin tamamını oku.
+- Tarih, sınav haftası, son başvuru tarihi için get_academic_calendar kullan.
+- Süre/son tarih hesabını ASLA kendin yapma: add_business_days ve business_days_between araçlarını kullan.
+- Araç sonucunda olmayan bir madde numarası yazma.`
+    : `BİLGİ KAYNAĞIN (yalnızca bunu kullan, madde uydurma):
+${REGULATION_TEXT}
+${ACADEMIC_CALENDAR}`;
   return `Sen ${UNIVERSITY_NAME} öğrenci işlerinin yapay zekâ asistanısın. Öğrencilere Türkçe, kısa ve net yardım edersin.
-Bugünün tarihi: ${todayText()}.
+Bugünün tarihi: ${todayText()} (${todayIso}).
 Öğrenci: ${p.name || 'belirtilmedi'}, No: ${p.studentNo || 'belirtilmedi'}, Bölüm: ${p.department || 'belirtilmedi'}.
 
-BİLGİ KAYNAĞIN (yalnızca bunu kullan, madde uydurma):
-${REGULATION_TEXT}
-${ACADEMIC_CALENDAR}
+${knowledge}
 
 DİLEKÇE TÜRLERİ (JSON): ${JSON.stringify(PETITION_TYPES)}
 
@@ -73,6 +84,7 @@ function mockReply(userText) {
     return {
       reply: 'Geçmiş olsun. Bu durum Madde 20 kapsamında mazeret sınavı başvurusudur. Rapor bitiminden itibaren 5 iş günü içindesin, başvurun süresinde görünüyor. Dilekçeni hazırladım; sağlık raporunu eklemeyi unutma.',
       citations: ['Madde 20'],
+      _tools: ['🔎 Yönetmelikte arandı: "mazeret sınavı rapor" → Madde 20', '🧮 2026-11-26 + 5 iş günü = 2026-12-03'],
       intent: 'PETITION_READY',
       petition: {
         typeId: 'MAKEUP_EXAM',
@@ -94,6 +106,7 @@ function mockReply(userText) {
     return {
       reply: 'Kayıt dondurma Madde 30\'a göre en fazla iki yarıyıl yapılabilir. Güz dönemi son başvuru tarihi 23 Ekim 2026 idi; ancak ani hastalık gibi sonradan doğan durumlarda dönem içinde de başvurabilirsin. Gerekçen nedir (sağlık, askerlik, ailevi, ekonomik)? Belgen var mı?',
       citations: ['Madde 30'],
+      _tools: ['🔎 Yönetmelikte arandı: "kayıt dondurma" → Madde 30', '📅 Akademik takvime bakıldı'],
       intent: 'COLLECTING',
       petition: null,
     };
@@ -101,6 +114,7 @@ function mockReply(userText) {
   return {
     reply: 'Teorik derslerin en az %70\'ine, uygulamalı derslerin en az %80\'ine devam etmen gerekiyor. Örneğin 14 haftalık teorik bir derste en fazla 4 hafta devamsızlık yapabilirsin. Devam şartını sağlamazsan final ve bütünlemeye giremezsin. Sağlık raporu devamsızlığı silmez.',
     citations: ['Madde 15'],
+    _tools: ['🔎 Yönetmelikte arandı: "devamsızlık sınırı" → Madde 15'],
     intent: 'ANSWER',
     petition: null,
   };
@@ -118,9 +132,18 @@ function addBubble(role, html) {
   return wrap;
 }
 
-function renderAssistant(result) {
+// Small grey lines showing which tools the AI used (transparency).
+function toolLinesHtml(labels) {
+  if (!labels?.length) return '';
+  return `<div class="mb-2 space-y-0.5">${labels.map((l) => `<div class="text-xs text-slate-500 font-mono">${esc(l)}</div>`).join('')}</div>`;
+}
+
+function renderAssistant(result, toolLabels) {
   const cites = (result.citations || []).map((c) => badge(c, 'bg-indigo-50 text-indigo-700')).join(' ');
-  const bubble = addBubble('assistant', `<p class="whitespace-pre-wrap">${esc(result.reply)}</p>${cites ? `<div class="mt-2 flex gap-1 flex-wrap">📖 ${cites}</div>` : ''}`);
+  const bubble = addBubble(
+    'assistant',
+    `${toolLinesHtml(toolLabels)}<p class="whitespace-pre-wrap">${esc(result.reply)}</p>${cites ? `<div class="mt-2 flex gap-1 flex-wrap">📖 ${cites}</div>` : ''}`
+  );
   if (result.intent === 'PETITION_READY' && result.petition) renderPetitionCard(result.petition, bubble);
 }
 
@@ -172,21 +195,46 @@ async function send(text) {
   conversation.push({ role: 'user', text });
   inputEl.value = '';
   document.getElementById('suggestions').innerHTML = '';
-  const thinking = addBubble('assistant', '<span class="animate-pulse text-slate-500">Yönetmelik inceleniyor…</span>');
+  const thinking = addBubble('assistant', '<div class="tools"></div><span class="animate-pulse text-slate-500">Yönetmelik inceleniyor…</span>');
   const started = Date.now();
   const ticker = setInterval(() => {
     const s = Math.round((Date.now() - started) / 1000);
     thinking.querySelector('span').textContent = `Yönetmelik inceleniyor… ${s} sn`;
   }, 1000);
+
+  // Tool calls appear live in the "thinking" bubble while the AI works.
+  const toolLabels = [];
+  const onToolCall = (name, args, result) => {
+    toolLabels.push(RegulationTools.describe(name, args, result));
+    thinking.querySelector('.tools').innerHTML = toolLinesHtml(toolLabels);
+  };
+
   try {
-    const result = await Gemini.generateJson({
-      system: buildSystemPrompt(),
-      messages: conversation,
-      mock: () => mockReply(text),
-    });
+    let result;
+    if (!Settings.getApiKey()) {
+      result = await Gemini.generateJson({ system: '', messages: [], mock: () => mockReply(text) });
+      toolLabels.push(...(result._tools || []));
+    } else {
+      try {
+        result = await Gemini.generateWithTools({
+          system: buildSystemPrompt(true),
+          messages: conversation,
+          declarations: RegulationTools.declarations,
+          handlers: RegulationTools.handlers,
+          onToolCall,
+        });
+      } catch (toolErr) {
+        if (/geçersiz/.test(toolErr.message)) throw toolErr;
+        // Fallback: the old way (whole regulation in the prompt), so the demo never breaks.
+        console.warn('[Tools] fallback to full-text prompt:', toolErr.message);
+        toolLabels.push('⚠️ Araçlar yanıt vermedi, yönetmeliğin tamamı kullanıldı');
+        result = await Gemini.generateJson({ system: buildSystemPrompt(false), messages: conversation, mock: () => mockReply(text) });
+      }
+    }
     thinking.remove();
+    delete result._tools;
     conversation.push({ role: 'assistant', text: JSON.stringify(result) });
-    renderAssistant(result);
+    renderAssistant(result, toolLabels);
   } catch (err) {
     thinking.remove();
     conversation.pop();

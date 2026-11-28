@@ -30,5 +30,9 @@ Dosya sahipliği `AGENTS.md`'de. Herkes `main`'de, yalnızca kendi dosyalarında
 - Statik web (HTML + JS + Tailwind CDN), derleme yok; Node kurulu olmadığı için.
 - Gemini tarayıcıdan çağrılıyor; anahtar localStorage'da, repoda değil.
 - Veri localStorage'da; demo için yeterli. Sunumda "sonraki adım: gerçek backend + e-Devlet/OBS entegrasyonu".
+- Öğrenci asistanı yönetmeliği prompt'a koymuyor; araç kullanıyor (function calling, `js/tools.js`):
+  `search_regulation`, `get_article`, `get_academic_calendar`, `add_business_days`, `business_days_between`.
+  Tarih hesabını kod yapar. Araçlı çağrı başarısız olursa eski yönteme (tam metin) otomatik döner.
+  Jüri önerisiyle yapıldı; sonraki adım: aynı araçları MCP sunucusu olarak paketlemek.
 - Karar her zaman insanda; yapay zekâ öneri ve taslak üretir.
 - Yeni bir AI özelliği eklerken `Gemini.generateJson({ system, messages, mock })` kullan ve mutlaka `mock` ver (internet giderse demo çalışsın).
