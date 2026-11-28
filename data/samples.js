@@ -50,4 +50,16 @@ const SAMPLE_DOCUMENTS = [
     subject: 'Personel yıllık izin talebi',
     body: 'Daire Başkanlığımızda görevli bir memurun 22.12.2026 - 02.01.2027 tarihleri arasında 8 iş günü yıllık izin talebi ekte sunulmuştur. Bilgilerinizi ve gereğini arz ederim.\n\nEk: İzin formu (1 sayfa)',
   },
+  {
+    label: 'Erasmus değişim öğrencisi kabulü',
+    sender: 'Örnek Ülke Partner Üniversitesi Uluslararası Ofis',
+    subject: 'Erasmus+ değişim öğrencisi kabul talebi',
+    body: '20.11.2026 tarihli ve 2026/88 sayılı yazı ile partner üniversitemizden 3 öğrencinin 2027 bahar döneminde Bilgisayar Mühendisliği bölümünüzde Erasmus+ değişim öğrencisi olarak eğitim alması talep edilmiştir. Kabul mektuplarının en geç 15.12.2026 tarihine kadar gönderilmesini rica ederiz.',
+  },
+  {
+    label: 'Yemekhane ihalesi itiraz dilekçesi',
+    sender: 'Örnek Gıda Ltd. Şti.',
+    subject: 'Merkez yemekhane yemek hizmeti ihalesine itiraz',
+    body: 'Üniversitenizce 18.11.2026 tarihinde yapılan merkez yemekhane yemek hizmeti alım ihalesinde teklifimiz aşırı düşük bulunarak değerlendirme dışı bırakılmıştır. Kararın yeniden incelenmesini, aksi hâlde yasal yollara başvuracağımızı bildiririz. Cevabınızın en geç 05.12.2026 tarihine kadar tarafımıza iletilmesini rica ederiz.',
+  },
 ];

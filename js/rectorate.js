@@ -34,7 +34,7 @@ const word = (alternatives) => new RegExp(`(?:^|[^a-zçğıöşü])(${alternativ
 const ROUTING_RULES = [
   [word('arıza|klima|elektrik|kısa devre|tesisat|onarım'), 'Yapı İşleri ve Teknik Daire Başkanlığı', 'Teknik arıza', 'HIGH'],
   [word('erasmus|uluslararası|yabancı uyruklu|değişim programı|exchange'), 'Uluslararası İlişkiler Ofisi', 'Uluslararası işlemler', 'MEDIUM'],
-  [word('dava|mahkeme|hukuk|noter|sözleşme'), 'Hukuk Müşavirliği', 'Hukuki işlem', 'HIGH'],
+  [word('dava|mahkeme|hukuk|noter|sözleşme|itiraz|yasal yol'), 'Hukuk Müşavirliği', 'Hukuki işlem', 'HIGH'],
   [word('bütçe|ödenek|harcama|satın alma|ihale'), 'Strateji Geliştirme Daire Başkanlığı', 'Mali işler', 'MEDIUM'],
   [word('burs'), 'Sağlık, Kültür ve Spor Daire Başkanlığı', 'Bilgi talebi (burs)', 'HIGH'],
   [word('izin|personel|atama|kadro'), 'Personel Daire Başkanlığı', 'Personel işlemi', 'LOW'],

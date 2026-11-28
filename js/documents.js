@@ -168,5 +168,5 @@ YALNIZCA şu JSON'u döndür:
       </div>`;
   }
 
-  return { fromFile, sampleReport, verify, renderResult, overallBadge };
+  return { fromFile, sampleReport, sampleReportSvg, verify, renderResult, overallBadge };
 })();
