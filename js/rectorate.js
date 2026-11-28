@@ -57,7 +57,9 @@ function closingFor(sender) {
 
 function mockAnalysis(doc) {
   const t = `${doc.subject} ${doc.body}`.toLocaleLowerCase('tr');
-  const rule = ROUTING_RULES.find(([re]) => re.test(t));
+  // The subject line decides first; the body is used only if the subject gives no hint.
+  const subject = (doc.subject || '').toLocaleLowerCase('tr');
+  const rule = ROUTING_RULES.find(([re]) => re.test(subject)) || ROUTING_RULES.find(([re]) => re.test(t));
   const [, routeTo, category, urgency] = rule || [null, 'Genel Sekreterlik', 'Genel yazışma', 'MEDIUM'];
   const deadline = findDeadline(doc.body);
   const refDate = (doc.body.match(/(\d{2}\.\d{2}\.\d{4}) tarihli/) || [])[1] || '...';
@@ -68,7 +70,7 @@ function mockAnalysis(doc) {
     summary: `${doc.sender || 'Gönderen'}, "${doc.subject || 'konu belirtilmemiş'}" konusunda işlem talep ediyor.`,
     category,
     routeTo,
-    routeReason: rule ? `Evrakta "${t.match(rule[0])[0]}" geçiyor; bu konu ${routeTo} görev alanında.` : 'Belirgin bir birim eşleşmesi yok; genel koordinasyon için Genel Sekreterliğe.',
+    routeReason: rule ? `Evrakta "${(subject.match(rule[0]) || t.match(rule[0]))[0]}" geçiyor; bu konu ${routeTo} görev alanında.` : 'Belirgin bir birim eşleşmesi yok; genel koordinasyon için Genel Sekreterliğe.',
     urgency,
     deadline,
     actions,
@@ -87,6 +89,21 @@ function mockLetter(to, notes) {
   };
 }
 
+// The AI may return unexpected values; make them safe before showing them.
+function normalizeAnalysis(r) {
+  const urgency = ['HIGH', 'MEDIUM', 'LOW'].includes(String(r.urgency).toUpperCase()) ? String(r.urgency).toUpperCase() : 'MEDIUM';
+  const deadline = /^\d{4}-\d{2}-\d{2}$/.test(String(r.deadline)) && !isNaN(new Date(r.deadline)) ? r.deadline : null;
+  return {
+    ...r,
+    urgency,
+    deadline,
+    routeTo: UNITS.includes(r.routeTo) ? r.routeTo : 'Genel Sekreterlik',
+    category: r.category || 'Genel yazışma',
+    actions: toList(r.actions),
+    draftReply: String(r.draftReply ?? ''),
+  };
+}
+
 function analysisCard(doc, r, saved) {
   return `
   <div class="bg-white border-2 border-indigo-200 rounded-2xl p-4 space-y-3 text-sm">
@@ -99,7 +116,7 @@ function analysisCard(doc, r, saved) {
     </div>
     <p>${esc(r.summary)}</p>
     <label class="block font-medium">Havale edilecek birim
-      <select class="routeSelect mt-1 w-full border rounded-lg px-3 py-2 font-normal">
+      <select class="routeSelect mt-1 w-full border rounded-lg px-3 py-2 font-normal" ${saved ? 'disabled' : ''}>
         ${UNITS.map((u) => `<option ${u === r.routeTo ? 'selected' : ''}>${esc(u)}</option>`).join('')}
       </select>
     </label>
@@ -134,32 +151,43 @@ YALNIZCA şu JSON'u döndür: {"summary":"","category":"","routeTo":"","routeRea
       messages: [{ role: 'user', text: `Gönderen: ${doc.sender}\nKonu: ${doc.subject}\n\n${doc.body}` }],
       mock: () => mockAnalysis(doc),
     });
-    out.innerHTML = analysisCard(doc, r, false);
-    // If the clerk picks another unit, the reason and the reply draft follow the new unit.
-    let currentUnit = r.routeTo;
-    out.querySelector('.routeSelect').onchange = (e) => {
-      const next = e.target.value;
-      const draft = out.querySelector('.draft');
-      draft.value = draft.value.split(currentUnit).join(next);
-      out.querySelector('.routeReason').textContent = `Gerekçe: Birim memur tarafından "${next}" olarak değiştirildi (yapay zekâ önerisi: ${r.routeTo}).`;
-      currentUnit = next;
-    };
-    out.querySelector('.printBtn').onclick = () => printText(doc.subject, out.querySelector('.draft').value);
-    out.querySelector('.saveBtn').onclick = () => {
-      const saved = Store.addDocument({
-        ...doc,
-        ...r,
-        routeTo: out.querySelector('.routeSelect').value,
-        draftReply: out.querySelector('.draft').value,
-      });
-      toast(`Kaydedildi ve havale edildi: ${saved.reference}`);
-      out.innerHTML = analysisCard(doc, saved, true);
-    };
+    showAnalysis(out, doc, normalizeAnalysis(r));
   } catch (err) {
     out.innerHTML = '';
     toast(err.message, 'error');
   }
 };
+
+function showAnalysis(out, doc, r) {
+  out.innerHTML = analysisCard(doc, r, false);
+  // If the clerk picks another unit, the reason and the reply draft follow the new unit.
+  // Only the letter body (after the "Konu" line) is changed, never the letterhead.
+  let currentUnit = r.routeTo;
+  out.querySelector('.routeSelect').onchange = (e) => {
+    const next = e.target.value;
+    const draft = out.querySelector('.draft');
+    const cut = draft.value.indexOf('Konu');
+    if (currentUnit && cut !== -1) {
+      draft.value = draft.value.slice(0, cut) + draft.value.slice(cut).split(currentUnit).join(next);
+    }
+    out.querySelector('.routeReason').textContent = `Gerekçe: Birim memur tarafından "${next}" olarak değiştirildi (yapay zekâ önerisi: ${r.routeTo}).`;
+    currentUnit = next;
+  };
+  out.querySelector('.printBtn').onclick = () => printText(doc.subject, out.querySelector('.draft').value);
+  out.querySelector('.saveBtn').onclick = () => {
+    const saved = Store.addDocument({
+      ...doc,
+      ...r,
+      routeTo: out.querySelector('.routeSelect').value,
+      routeReason: out.querySelector('.routeReason').textContent.replace(/^Gerekçe: /, ''),
+      draftReply: out.querySelector('.draft').value,
+    });
+    toast(`Kaydedildi ve havale edildi: ${saved.reference}`);
+    out.innerHTML = analysisCard(doc, saved, true);
+    out.querySelector('.printBtn').onclick = () => printText(doc.subject, out.querySelector('.draft').value);
+  };
+}
+
 
 // ---------- Notes -> official letter ----------
 document.getElementById('letterBtn').onclick = async () => {

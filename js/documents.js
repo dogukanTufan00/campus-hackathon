@@ -93,7 +93,7 @@ const DocumentCheck = (() => {
       system: `Sen ${UNIVERSITY_NAME} öğrenci işlerinde başvuru eklerini ön inceleyen bir yardımcısın. Bugün: ${todayText()}.
 Görseldeki belgeyi oku ve başvuruyla tutarlılığını kontrol et. Okuyamadığın bilgiyi uydurma, null yaz.
 Kontroller (checks): belge türü başvuru için uygun mu; belgedeki isim öğrenciyle eşleşiyor mu; tarihler başvurudaki olayı (ör. sınav tarihini) kapsıyor mu; imza/kaşe görünüyor mu; belge okunaklı mı.
-Belge üzerinde "örnek" ibaresi varsa bunu notes alanında belirt.
+Bu bir demo ortamıdır: belge üzerinde "ÖRNEKTİR" / "geçerliliği yoktur" ibaresi varsa bunu yalnızca notes alanında belirt, overall sonucunu bu yüzden düşürme; diğer kontrolleri normal yap.
 Tüm metinler Türkçe olsun.
 YALNIZCA şu JSON'u döndür:
 {"documentType": "", "personName": "", "issuer": "", "issueDate": "GG.AA.YYYY veya null", "startDate": "GG.AA.YYYY veya null", "endDate": "GG.AA.YYYY veya null",
@@ -114,7 +114,9 @@ YALNIZCA şu JSON'u döndür:
         endDate: '26.11.2026',
         checks: [
           { label: 'Belge türü uygun', ok: true, detail: 'Sağlık (istirahat) raporu, mazeret sınavı için geçerli belge türü.' },
-          { label: 'İsim eşleşiyor', ok: true, detail: 'Belgedeki isim başvuru sahibiyle aynı.' },
+          profile.name
+            ? { label: 'İsim eşleşiyor', ok: true, detail: 'Belgedeki isim başvuru sahibiyle aynı.' }
+            : { label: 'İsim eşleşiyor', ok: false, detail: 'Profilde isim yok, karşılaştırılamadı.' },
           { label: 'Tarih sınavı kapsıyor', ok: true, detail: '24-26 Kasım istirahati, 25 Kasım vizesini kapsıyor.' },
           { label: 'İmza / kaşe', ok: true, detail: 'İmza ve kaşe alanı görünüyor.' },
         ],

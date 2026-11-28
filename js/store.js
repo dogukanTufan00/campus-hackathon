@@ -26,9 +26,11 @@ const Store = (() => {
   }
 
   // Human-friendly reference number, e.g. OIS-2026-0003.
+  // Uses the highest number so far (not the list length), so numbers stay unique after deletions.
   function nextReference(prefix, list) {
     const year = new Date().getFullYear();
-    return `${prefix}-${year}-${String(list.length + 1).padStart(4, '0')}`;
+    const max = list.reduce((m, x) => Math.max(m, Number((x.reference || '').split('-').pop()) || 0), 0);
+    return `${prefix}-${year}-${String(max + 1).padStart(4, '0')}`;
   }
 
   function addTo(key, prefix, item) {
@@ -66,6 +68,7 @@ const Store = (() => {
     getProfile: () => read(KEYS.profile, { name: '', studentNo: '', department: '' }),
     saveProfile: (profile) => write(KEYS.profile, profile),
 
-    clearAll: () => Object.values(KEYS).forEach((k) => localStorage.removeItem(k)),
+    // Also forget that samples were loaded, so the staff panel is filled again on the next visit.
+    clearAll: () => [...Object.values(KEYS), 'osa.samplesSeeded'].forEach((k) => localStorage.removeItem(k)),
   };
 })();

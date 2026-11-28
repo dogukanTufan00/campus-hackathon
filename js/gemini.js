@@ -73,7 +73,9 @@ const Gemini = (() => {
       if (/geçersiz/.test(err.message)) throw err;
       console.warn('[Gemini]', err.message);
     }
-    const preferred = [localStorage.getItem(LAST_GOOD_KEY), Settings.getModel()].filter(Boolean);
+    // Only a model the user chose in Settings goes first. The last working model is NOT moved up:
+    // after one rate-limit (429) on lite, a slow model would otherwise stay first for every request.
+    const preferred = [Settings.getModel()].filter(Boolean);
     const models = [...new Set([...preferred.filter((m) => !available.length || available.includes(m)), ...available])].slice(0, 5);
     if (!models.length) models.push(Settings.getModel() || 'gemini-flash-latest');
     return models;
@@ -110,7 +112,8 @@ const Gemini = (() => {
         const detail = await response.text();
         if (/API key not valid|API_KEY_INVALID/i.test(detail)) throw new Error('API anahtarı geçersiz. Ayarlar\'dan kontrol et.');
         if (response.status === 400 && /thinking/i.test(detail)) throw new RetryableError('THINKING_UNSUPPORTED');
-        if (response.status === 404 || response.status === 429 || response.status >= 500) {
+        // 400/403 can be model-specific too (deprecated model, feature not supported): try the next model.
+        if ([400, 403, 404, 429].includes(response.status) || response.status >= 500) {
           throw new RetryableError(`${model}: HTTP ${response.status}`);
         }
         throw new Error(`Gemini hatası (${response.status}): ${detail.slice(0, 200)}`);

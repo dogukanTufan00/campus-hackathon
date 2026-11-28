@@ -50,11 +50,11 @@ function detectLanguage(text) {
   if (/[Ѐ-ӿ]/.test(t)) return 'ru';
   // ö and ü exist in both Turkish and German, so German markers are checked first.
   if (/[äß]/.test(t) || /\s(ich|und|nicht|die|der|habe|wie)\s/.test(t)) return 'de';
-  if (/[çğış]/.test(t) || /\s(ve|bir|ne|nasıl|mi|mı|için|var|yok|ders|sınav)\s/.test(t)) return 'tr';
+  if (/[çğışöü]/.test(t) || /\s(ve|bir|ne|nasıl|mi|mı|için|var|yok|ders|sınav|evet|hayır)\s/.test(t)) return 'tr';
   if (/\s(je|est|les|pas|examen|comment)\s/.test(t) || /[àèêç]/.test(t)) return 'fr';
   if (/\s(el|los|que|cómo|examen|estaba)\s/.test(t) || /[ñ¿¡]/.test(t)) return 'es';
-  if (/\s(the|i|my|is|was|what|how|can|do|and|to)\s/.test(t)) return 'en';
-  return 'tr';
+  if (/\s(the|i|my|is|was|what|how|can|do|and|to|yes|no|it|of|in)\s/.test(t)) return 'en';
+  return null; // unknown (e.g. "Data Structures, 24-26 November"): caller keeps the previous language
 }
 let currentLanguage = 'tr';
 
@@ -121,8 +121,12 @@ function mockReply(userText) {
   // Demo mode also looks at the conversation: an answer to the freeze question continues the freeze flow.
   const previous = conversation.filter((m) => m.role === 'assistant').slice(-1)[0];
   const prev = previous ? JSON.parse(previous.text) : null;
-  const freezeFollowUp = prev?.intent === 'COLLECTING' && (prev.citations || []).includes('Madde 30');
-  if (!freezeFollowUp && (english || /(hasta|rapor|mazeret|vize|giremedim)/.test(t))) {
+  // A new question (contains "?") or another topic is not treated as the answer to the freeze question.
+  const otherTopic = /(\?|itiraz|notuma|bütünleme|devams|yemekhane|muafiyet|mezun)/.test(t);
+  const freezeFollowUp = prev?.intent === 'COLLECTING' && (prev.citations || []).includes('Madde 30') && !otherTopic;
+  // Topic words win over "hasta/rapor": "Annem hasta, kayıt dondurmak istiyorum" is a freeze request.
+  const notMakeup = /(dondur|itiraz|notuma|appeal|grade|freeze)/.test(t);
+  if (!freezeFollowUp && !notMakeup && (english || /(hasta|rapor|mazeret|vize|giremedim)/.test(t))) {
     return {
       reply: english
         ? 'Get well soon. This is a make-up exam application under Article 20. You must apply within 5 business days after your medical report ends; your deadline is 3 December 2026, so you are on time. I prepared your petition in Turkish (official language) with an English translation below. Do not forget to attach your medical report.'
@@ -138,14 +142,14 @@ function mockReply(userText) {
         eligible: true,
         eligibilityReason: 'Rapor 26 Kasım 2026\'da bitti; 5 iş günlük süre 3 Aralık 2026\'da doluyor.',
         requiredDocs: ['Sağlık raporu'],
-        summary: 'Sağlık raporu nedeniyle Veri Yapıları vizesine giremeyen öğrenci mazeret sınavı talep ediyor.',
+        summary: 'Sağlık raporu nedeniyle 25 Kasım vizesine giremeyen öğrenci mazeret sınavı talep ediyor.',
         priority: 'HIGH',
         decidedBy: 'Fakülte Yönetim Kurulu',
         suggestedDecision: 'APPROVE',
         suggestedReason: 'Başvuru süresinde ve rapor ekli; Madde 20 şartları sağlanıyor.',
-        text: `${UNIVERSITY_NAME.toLocaleUpperCase('tr')}\n${(p.department || 'BİLGİSAYAR MÜHENDİSLİĞİ').toLocaleUpperCase('tr')} BÖLÜM BAŞKANLIĞINA\n\nBölümünüz ${p.studentNo || '...'} numaralı öğrencisiyim. 24-26 Kasım 2026 tarihleri arasında aldığım sağlık raporu nedeniyle 25 Kasım 2026 tarihinde yapılan Veri Yapıları dersinin ara sınavına giremedim. Yönetmeliğin 20. maddesi uyarınca mazeret sınavına alınmam hususunda;\n\nGereğinin yapılmasını arz ederim.\n\n${new Date().toLocaleDateString('tr-TR')}\n\nAd Soyad: ${p.name || '...'}\nÖğrenci No: ${p.studentNo || '...'}\nBölüm: ${p.department || '...'}\nİmza:\n\nEkler:\n1. Sağlık raporu (1 sayfa)`,
+        text: `${UNIVERSITY_NAME.toLocaleUpperCase('tr')}\n${(p.department || 'BİLGİSAYAR MÜHENDİSLİĞİ').toLocaleUpperCase('tr')} BÖLÜM BAŞKANLIĞINA\n\nBölümünüz ${p.studentNo || '...'} numaralı öğrencisiyim. 24-26 Kasım 2026 tarihleri arasında aldığım sağlık raporu nedeniyle 25 Kasım 2026 tarihinde yapılan ……………… dersinin ara sınavına giremedim. Yönetmeliğin 20. maddesi uyarınca mazeret sınavına alınmam hususunda;\n\nGereğinin yapılmasını arz ederim.\n\n${new Date().toLocaleDateString('tr-TR')}\n\nAd Soyad: ${p.name || '...'}\nÖğrenci No: ${p.studentNo || '...'}\nBölüm: ${p.department || '...'}\nİmza:\n\nEkler:\n1. Sağlık raporu (1 sayfa)`,
         textTranslation: english
-          ? 'To the Head of Department: I could not attend the Data Structures midterm on 25 November 2026 because of my medical report (24-26 November 2026). Under Article 20, I kindly request to take the make-up exam. Attachment: medical report.'
+          ? 'To the Head of Department: I could not attend the midterm of the course ……… on 25 November 2026 because of my medical report (24-26 November 2026). Under Article 20, I kindly request to take the make-up exam. Attachment: medical report.'
           : null,
       },
     };
@@ -229,6 +233,7 @@ function addBubble(role, html) {
     role === 'user' ? 'bg-indigo-600 text-white' : 'bg-white border'
   }">${html}</div>`;
   messagesEl.appendChild(wrap);
+  wrap.style.scrollMarginBottom = '96px'; // keep it above the sticky message box
   wrap.scrollIntoView({ behavior: 'smooth', block: 'end' });
   return wrap;
 }
@@ -295,12 +300,20 @@ function renderPetitionCard(petition, afterEl, language = 'tr') {
       <button class="printBtn px-4 py-2 rounded-lg border">Yazdır / PDF</button>
     </div>`;
   afterEl.after(card);
+  card.style.scrollMarginBottom = '96px';
+  card.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   card.querySelector('.printBtn').onclick = () => printText(petition.typeName, card.querySelector('.petitionText').value);
 
   // ----- Attachment: AI reads the document photo and checks it against the petition -----
   let attachment = null;
   async function checkDocument(getImage) {
+    // The document is compared with the student's name, so the profile must be filled first.
+    if (!Store.getProfile().name) {
+      toast('Önce "Öğrenci bilgilerim" bölümüne adını yaz; belge bu isimle karşılaştırılıyor.', 'error');
+      document.getElementById('profileBox').open = true;
+      return;
+    }
     const out = card.querySelector('.docResult');
     out.innerHTML = '<span class="animate-pulse text-slate-500">Yapay zekâ belgeyi okuyor…</span>';
     try {
@@ -334,9 +347,15 @@ function renderPetitionCard(petition, afterEl, language = 'tr') {
       .replace(/Öğrenci No: \.\.\./g, `Öğrenci No: ${profile.studentNo}`)
       .replace(/Bölüm: \.\.\./g, `Bölüm: ${profile.department}`)
       .replace(/Bölümünüz \.\.\. numaralı/g, `Bölümünüz ${profile.studentNo} numaralı`);
+    // A required document is missing: warn the student, and tell staff honestly (no "approve" suggestion).
+    const missingDoc = petition.requiredDocs?.length && !attachment;
+    if (missingDoc && !confirm('Gerekli belgeyi eklemedin. Belgesiz başvuru büyük ihtimalle "eksik bilgi" ile geri döner. Yine de gönderilsin mi?')) return;
     const app = Store.addApplication({
       student: profile,
       ...petition,
+      ...(missingDoc
+        ? { suggestedDecision: 'NEEDS_INFO', suggestedReason: `Gerekli belge eklenmemiş: ${petition.requiredDocs.join(', ')}.` }
+        : {}),
       language,
       attachment,
       text: card.querySelector('.petitionText').value,
@@ -353,7 +372,7 @@ async function send(text) {
   if (!text.trim()) return;
   addBubble('user', esc(text));
   conversation.push({ role: 'user', text });
-  currentLanguage = detectLanguage(text);
+  currentLanguage = detectLanguage(text) || currentLanguage;
   inputEl.value = '';
   // One question at a time: lock the input until the answer arrives.
   inputEl.disabled = true;
@@ -403,6 +422,10 @@ async function send(text) {
     thinking.remove();
     delete result._tools;
     result.language = currentLanguage !== 'tr' ? currentLanguage : result.language || 'tr';
+    // Models sometimes return a string where we expect a list; normalise so the UI never breaks.
+    result.reply = String(result.reply ?? '');
+    result.citations = toList(result.citations);
+    if (result.petition) result.petition.requiredDocs = toList(result.petition.requiredDocs);
     conversation.push({ role: 'assistant', text: JSON.stringify(result) });
     renderAssistant(result, toolLabels);
   } catch (err) {
@@ -413,7 +436,8 @@ async function send(text) {
     clearInterval(ticker);
     inputEl.disabled = false;
     document.getElementById('sendBtn').disabled = false;
-    inputEl.focus();
+    // On phones focusing would open the keyboard and jump the page; only refocus on desktop.
+    if (!matchMedia('(pointer: coarse)').matches) inputEl.focus({ preventScroll: true });
   }
 }
 
@@ -438,7 +462,11 @@ function renderSuggestions() {
 // ---------- My applications ----------
 function renderMyApplications() {
   const profile = Store.getProfile();
-  const apps = Store.listApplications().filter((a) => !profile.studentNo || a.student?.studentNo === profile.studentNo);
+  if (!profile.studentNo) {
+    document.getElementById('mineTab').innerHTML = '<p class="text-sm text-slate-500">Başvurularını görmek için önce "Öğrenci bilgilerim" bölümünü doldur.</p>';
+    return;
+  }
+  const apps = Store.listApplications().filter((a) => a.student?.studentNo === profile.studentNo);
   const el = document.getElementById('mineTab');
   if (!apps.length) {
     el.innerHTML = '<p class="text-sm text-slate-500">Henüz başvurun yok. Asistan sekmesinden başvuru oluşturabilirsin.</p>';

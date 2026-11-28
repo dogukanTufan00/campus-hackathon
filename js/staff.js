@@ -76,7 +76,7 @@ function appCard(a) {
       <div class="flex gap-2 flex-wrap">
         <button class="draftBtn px-3 py-2 rounded-lg border">🤖 Yanıt taslağı yaz</button>
         <button class="act px-3 py-2 rounded-lg bg-emerald-600 text-white" data-s="APPROVED">Onayla</button>
-        <button class="act px-3 py-2 rounded-lg bg-amber-500 text-white" data-s="NEEDS_INFO">Eksik bilgi iste</button>
+        <button class="act px-3 py-2 rounded-lg bg-amber-700 text-white" data-s="NEEDS_INFO">Eksik bilgi iste</button>
         <button class="act px-3 py-2 rounded-lg bg-red-600 text-white" data-s="REJECTED">Reddet</button>
       </div>
     </div>
@@ -100,13 +100,15 @@ YALNIZCA {"reply": "metin"} döndür.`,
       messages: [{ role: 'user', text: `Başvuru: ${JSON.stringify({ tür: app.typeName, özet: app.summary, madde: app.article, uygunluk: app.eligibilityReason, öneri: app.suggestedReason, belge: app.attachment?.verification?.overall || 'yok' })}\nPersonelin kararı: ${decisionText}.\nYanıtı öğrencinin dilinde yaz (dil kodu: ${app.language || 'tr'}); Türkçe değilse sonuna kısa Türkçe özetini ekle.` }],
       mock: {
         reply: decision === 'REJECTED'
-          ? `Sayın ${app.student?.name}, ${app.reference} numaralı "${app.typeName}" başvurunuz ${app.article} uyarınca değerlendirilmiş ve uygun görülmemiştir. Gerekçe: ${app.suggestedReason} Sorularınız için öğrenci işleri ile iletişime geçebilirsiniz.`
+          ? `Sayın ${app.student?.name}, ${app.reference} numaralı başvurunuz (${app.typeName}) ${app.article} uyarınca değerlendirilmiş ve uygun görülmemiştir. Gerekçe: ${app.suggestedReason} Sorularınız için öğrenci işleri ile iletişime geçebilirsiniz.`
           : decision === 'NEEDS_INFO'
           ? `Sayın ${app.student?.name}, ${app.reference} numaralı başvurunuzun değerlendirilebilmesi için ${(app.requiredDocs || []).join(', ') || 'eksik belgelerinizi'} 3 iş günü içinde öğrenci işlerine iletmeniz gerekmektedir.`
-          : `Sayın ${app.student?.name}, ${app.reference} numaralı "${app.typeName}" başvurunuz ${app.article} uyarınca uygun bulunmuş ve ${app.decidedBy}'na iletilmiştir. Sonuç size ayrıca bildirilecektir.`,
+          : `Sayın ${app.student?.name}, ${app.reference} numaralı başvurunuz (${app.typeName}) ${app.article} uyarınca uygun bulunmuş ve karar için ilgili kurula (${app.decidedBy}) iletilmiştir. Sonuç size ayrıca bildirilecektir.`,
       },
     });
-    textarea.value = result.reply;
+    if (!result?.reply) throw new Error('Yapay zekâ boş yanıt döndürdü, tekrar dene.');
+    textarea.value = String(result.reply);
+    textarea.dataset.draftFor = decision; // remember which decision this draft was written for
   } catch (err) {
     toast(err.message, 'error');
   } finally {
@@ -128,16 +130,32 @@ function bindCard(el, app) {
         textarea.focus();
         return;
       }
+      // The AI draft follows the suggested decision; if the clerk decides differently, the text must match.
+      const draftFor = textarea.dataset.draftFor;
+      if (draftFor && draftFor !== btn.dataset.s) {
+        if (confirm(`Taslak "${STATUS_LABEL[draftFor]}" kararına göre yazıldı ama sen "${STATUS_LABEL[btn.dataset.s]}" seçtin. Taslağı bu karara göre yeniden yazayım mı?`)) {
+          draftReply(app, btn.dataset.s, textarea, el);
+        }
+        return;
+      }
       if (btn.dataset.s === 'REJECTED' && !confirm(`${app.reference} reddedilsin mi?`)) return;
       Store.updateApplication(app.id, { status: btn.dataset.s, staffReply: reply, decidedAt: new Date().toISOString() });
+      delete unsavedDrafts[app.id];
       toast(`${app.reference}: ${STATUS_LABEL[btn.dataset.s]}`);
       render();
     };
   });
 }
 
+// Replies typed (or drafted) in other cards are kept when the list is re-drawn.
+const unsavedDrafts = {};
+
 function render() {
   const openIds = [...document.querySelectorAll('#list details[data-id][open]')].map((d) => d.dataset.id);
+  document.querySelectorAll('#list details[data-id]').forEach((d) => {
+    const t = d.querySelector('.reply');
+    if (t && t.value.trim()) unsavedDrafts[d.dataset.id] = { value: t.value, draftFor: t.dataset.draftFor };
+  });
   const apps = Store.listApplications();
   renderStats(apps);
   renderFilters();
@@ -152,6 +170,12 @@ function render() {
   list.innerHTML = shown.map(appCard).join('');
   list.querySelectorAll('[data-id]').forEach((el) => {
     if (openIds.includes(el.dataset.id)) el.open = true; // keep cards the clerk had open
+    const saved = unsavedDrafts[el.dataset.id];
+    const app = shown.find((a) => a.id === el.dataset.id);
+    if (saved && app.status === 'PENDING') {
+      el.querySelector('.reply').value = saved.value;
+      if (saved.draftFor) el.querySelector('.reply').dataset.draftFor = saved.draftFor;
+    }
     bindCard(el, shown.find((a) => a.id === el.dataset.id));
   });
   if (typeof refreshStatsPanel === 'function') refreshStatsPanel();
@@ -164,6 +188,8 @@ function loadSamples() {
 }
 
 document.getElementById('loadSamples').onclick = () => {
+  const decidedSamples = Store.listApplications().filter((a) => a.sample && a.status !== 'PENDING').length;
+  if (decidedSamples && !confirm(`Örnek başvurular sıfırlanacak; örneklerde verdiğin ${decidedSamples} karar silinecek. Devam edilsin mi?`)) return;
   loadSamples();
   toast('Örnek başvurular yüklendi');
   render();
@@ -172,7 +198,7 @@ document.getElementById('loadSamples').onclick = () => {
 // First visit: show sample data so the panel is never empty in a demo.
 if (!localStorage.getItem('osa.samplesSeeded')) {
   localStorage.setItem('osa.samplesSeeded', '1');
-  if (!Store.listApplications().length) loadSamples();
+  if (!Store.listApplications().some((a) => a.sample)) loadSamples();
 }
 
 render();

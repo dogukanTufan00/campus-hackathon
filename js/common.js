@@ -25,6 +25,12 @@ function esc(value) {
     .replace(/'/g, '&#39;');
 }
 
+// Turns whatever the AI returned into a list of strings ("a" → ["a"], null → []).
+function toList(value) {
+  if (Array.isArray(value)) return value.map(String);
+  return value ? [String(value)] : [];
+}
+
 function formatDate(iso) {
   return new Date(iso).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' });
 }
@@ -139,7 +145,13 @@ function openSettings() {
   overlay.querySelector('#cancelSettings').onclick = close;
   overlay.querySelector('#apiKeyInput').focus();
   overlay.querySelector('#saveSettings').onclick = () => {
-    Settings.setApiKey(overlay.querySelector('#apiKeyInput').value);
+    // Gemini keys start with "AIza" and contain only plain characters; catch copy-paste mistakes early.
+    const key = overlay.querySelector('#apiKeyInput').value.trim();
+    if (key && !/^AIza[0-9A-Za-z_-]{20,}$/.test(key)) {
+      toast('Bu bir Gemini API anahtarına benzemiyor ("AIza" ile başlamalı, boşluk içermemeli).', 'error');
+      return;
+    }
+    Settings.setApiKey(key);
     Settings.setModel(overlay.querySelector('#modelInput').value);
     sessionStorage.removeItem('osa.modelsCache');
     localStorage.removeItem('osa.lastGoodModel');
