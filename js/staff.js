@@ -186,6 +186,8 @@ function render() {
 // Sample applications are marked so loading them again replaces them instead of duplicating.
 function loadSamples() {
   Store.removeApplications((a) => a.sample);
+  // Older, already decided applications first (for statistics), then the open ones to work on.
+  [...SAMPLE_HISTORY].reverse().forEach((a) => Store.addApplication({ ...a, sample: true }));
   SAMPLE_APPLICATIONS.forEach((a) => Store.addApplication({ ...a, sample: true }));
 }
 

@@ -31,6 +31,36 @@ const SAMPLE_APPLICATIONS = [
   },
 ];
 
+// Already decided applications from the last weeks, so statistics and AI insights have data.
+// [type index in PETITION_TYPES, department, status, eligible, days ago, student name, AI suggestion]
+const SAMPLE_HISTORY = [
+  [0, 'Bilgisayar Mühendisliği', 'APPROVED', true, 3, 'Ali Çelik', 'APPROVE'],
+  [0, 'Bilgisayar Mühendisliği', 'APPROVED', true, 3, 'Zeynep Aksoy', 'APPROVE'],
+  [0, 'Elektrik-Elektronik Mühendisliği', 'REJECTED', false, 4, 'Burak Şahin', 'REJECT'],
+  [0, 'İşletme', 'APPROVED', true, 5, 'Elif Koç', 'APPROVE'],
+  [0, 'Makine Mühendisliği', 'NEEDS_INFO', true, 5, 'Can Yıldız', 'NEEDS_INFO'],
+  [1, 'Bilgisayar Mühendisliği', 'APPROVED', true, 2, 'Selin Öztürk', 'APPROVE'],
+  [1, 'İşletme', 'REJECTED', false, 6, 'Emre Aydın', 'REJECT'],
+  [2, 'Hukuk', 'REJECTED', false, 9, 'Ayşe Polat', 'REJECT'],
+  [2, 'Makine Mühendisliği', 'APPROVED', true, 12, 'Kerem Arslan', 'NEEDS_INFO'],
+  [3, 'Bilgisayar Mühendisliği', 'REJECTED', false, 15, 'Derya Güneş', 'REJECT'],
+  [4, 'Elektrik-Elektronik Mühendisliği', 'APPROVED', true, 18, 'Oğuz Kara', 'APPROVE'],
+  [6, 'İşletme', 'APPROVED', true, 7, 'Melis Doğan', 'APPROVE'],
+].map(([typeIndex, department, status, eligible, daysAgo, name, suggestion], i) => {
+  const t = PETITION_TYPES[typeIndex];
+  return {
+    student: { name, studentNo: `20230${String(1100 + i)}`, department },
+    typeId: t.id, typeName: t.name, article: t.article, decidedBy: t.decidedBy, requiredDocs: t.requiredDocs,
+    eligible, priority: typeIndex <= 1 ? 'HIGH' : 'MEDIUM', status, suggestedDecision: suggestion,
+    eligibilityReason: eligible ? 'Süre ve şartlar sağlanıyor.' : 'Başvuru süresi geçmiş.',
+    suggestedReason: eligible ? 'Şartlar sağlanıyor.' : 'Süre geçtiği için şart sağlanmıyor.',
+    summary: `${t.name} talebi (${department}).`,
+    text: '(geçmiş örnek başvuru)',
+    staffReply: status === 'APPROVED' ? 'Başvurunuz uygun bulunmuştur.' : status === 'REJECTED' ? 'Başvurunuz süre şartını sağlamadığı için uygun görülmemiştir.' : 'Eksik belgenizi iletmeniz gerekmektedir.',
+    createdAt: new Date(Date.now() - daysAgo * 86400000).toISOString(),
+  };
+});
+
 // `paper` describes how each sample looks as a printed letter (letterhead, number, date, signature,
 // attachments). It is used to draw the sample "scanned" documents in demo/ornek-evrak.html.
 const SAMPLE_DOCUMENTS = [
