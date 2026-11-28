@@ -23,6 +23,7 @@
       speakBtn.textContent = voiceOn ? '🔊' : '🔈';
       speakBtn.title = voiceOn ? 'Sesli okuma açık (kapatmak için bas)' : 'Sesli okuma kapalı (açmak için bas)';
       speakBtn.setAttribute('aria-pressed', String(voiceOn));
+      speakBtn.setAttribute('aria-label', 'Cevapları sesli oku');
       speakBtn.className = `${btnBase} ${voiceOn ? 'border-indigo-400 bg-indigo-50' : 'border-slate-300'}`;
     };
     speakBtn.onclick = () => {
@@ -83,7 +84,8 @@
   function start() {
     synth?.cancel(); // do not record the assistant's own voice
     rec = new Recognition();
-    rec.lang = 'tr-TR';
+    // Listen in the language of the conversation (student.js keeps it in currentLanguage); default Turkish.
+    rec.lang = toLocale(typeof currentLanguage === 'string' ? currentLanguage : 'tr');
     rec.interimResults = true;
     rec.continuous = false;
     rec.maxAlternatives = 1;
