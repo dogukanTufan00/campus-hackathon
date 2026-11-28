@@ -4,6 +4,8 @@
 
 An AI assistant for university student affairs and rectorate offices, built at a campus hackathon.
 
+**Live demo:** https://dogukantufan00.github.io/campus-hackathon/ (works without a key in demo mode)
+
 | Module | For | What the AI does |
 |---|---|---|
 | Student Assistant | Students | Answers questions citing the regulation article; detects the petition type, checks deadlines and eligibility, asks for missing info, writes the official petition |
@@ -11,6 +13,15 @@ An AI assistant for university student affairs and rectorate offices, built at a
 | Rectorate Documents | Rectorate clerks | Summarizes incoming official documents, suggests the unit to route to, urgency and deadline; drafts the official reply; turns notes into an official letter |
 
 The AI never decides: every application and document is approved by a human (human-in-the-loop).
+
+## How AI is used
+- **Tool use (function calling) + retrieval:** the regulation is searched locally and only relevant articles go to Gemini; the model calls our JavaScript tools (`js/tools.js`), e.g. `add_business_days`, so deadlines are calculated by code, not guessed. Tool calls are shown in the chat.
+- **Vision:** reads a photo of a medical report and checks name/dates against the petition; reads a photographed paper document in the rectorate and fills the form (sender, subject, date, number, attachments).
+- **Multilingual + voice:** answers in the student's language (petition stays in official Turkish with a translation); speech input and spoken answers.
+- **Insights:** statistics and AI suggestions for the student affairs office.
+- **Measured optimisation:** one answer went from ~75 s (5 requests) to ~3 s (local retrieval + fewer steps + lite model).
+
+Demo materials: `docs/DEMO_KITI.md`, talk: `docs/SUNUM.md`, sample documents: `demo/`.
 
 ## Run
 No build step. Serve the folder and open it:
