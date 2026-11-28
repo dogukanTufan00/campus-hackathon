@@ -55,9 +55,10 @@ const Gemini = (() => {
       .filter((n) => n.startsWith('gemini') && n.includes('flash'))
       .filter((n) => !/(image|tts|audio|live|embedding|thinking|computer|robotics|exp)/.test(n));
 
-    // Order: newest version first; stable before preview; full "flash" before "lite"; aliases last.
+    // Order: "lite" first (measured: ~3 s vs ~32 s for full flash, good enough quality for our tasks),
+    // then newest version; stable before preview; aliases last.
     const score = (n) =>
-      versionOf(n) * 100 - (n.includes('preview') ? 10 : 0) - (n.includes('lite') ? 5 : 0) - (n.includes('latest') ? 50 : 0);
+      (n.includes('lite') ? 1000 : 0) + versionOf(n) * 100 - (n.includes('preview') ? 10 : 0) - (n.includes('latest') ? 50 : 0);
     names.sort((a, b) => score(b) - score(a));
     console.info('[Gemini] usable models:', names);
     sessionStorage.setItem(MODELS_CACHE_KEY, JSON.stringify(names));
