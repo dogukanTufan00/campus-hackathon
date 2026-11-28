@@ -12,8 +12,10 @@
   <main class="max-w-5xl mx-auto px-4 py-4 space-y-4">
     <div class="flex items-center gap-2 flex-wrap">
       <h1 class="text-xl font-bold">Başvuru Kutusu</h1>
-      <button id="loadSamples" class="ml-auto text-xs px-3 py-1.5 rounded-lg border bg-white">Örnek başvuruları yükle</button>
+      <button id="toggleStats" class="ml-auto text-xs px-3 py-1.5 rounded-lg border bg-white">📊 İstatistik ve içgörü</button>
+      <button id="loadSamples" class="text-xs px-3 py-1.5 rounded-lg border bg-white">Örnek başvuruları yükle</button>
     </div>
+    <section id="statsPanel" class="hidden space-y-3"></section>
     <section id="stats" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></section>
     <div id="filters" class="flex gap-2 flex-wrap text-sm"></div>
     <section id="list" class="space-y-3"></section>
@@ -25,5 +27,6 @@
   <script src="data/regulations.js?v=3"></script>
   <script src="data/samples.js?v=3"></script>
   <script src="js/staff.js?v=3"></script>
+  <script src="js/stats.js?v=3"></script>
 </body>
 </html>
