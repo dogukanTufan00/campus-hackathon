@@ -1,7 +1,7 @@
 # Proje kuralları (iki geliştirici, her biri kendi Claude/Antigravity ajanıyla)
 
 Bu repoda iki kişi (dogukanTufan00 = Doğukan, msgozer = Salih) kendi bilgisayarında kendi ajanıyla çalışır.
-Her ajan işe başlamadan önce bu dosyayı ve `docs/DEVAM.md`'yi okur.
+Her ajan işe başlamadan önce bu dosyayı ve `docs/STATUS.md`'yi okur.
 
 ## Dosya sahipliği (çakışmayı önleyen asıl kural)
 Git'te çakışma (conflict) yalnızca iki kişi **aynı dosyanın aynı satırlarını** değiştirince olur.
@@ -12,7 +12,7 @@ kullanıcısına "bu dosya diğer kişinin, ona şunu söyle" der.
 |---|---|
 | **Salih (tasarım + sunum)** | `js/theme.js` (renkler, yazı tipi), `css/theme.css`, `index.html` (giriş sayfası), `assets/` (logo, görseller), `docs/SUNUM.md`, `js/voice.js` (sesli asistan, görev: `docs/GOREV_SESLI_ASISTAN.md`) |
 | **Doğukan (özellikler)** | `student.html`, `staff.html`, `rectorate.html`, `js/student.js`, `js/staff.js`, `js/rectorate.js`, `js/stats.js`, `js/tools.js`, `js/documents.js` |
-| **Ortak (değiştirmeden önce diğerine haber ver)** | `js/common.js`, `js/gemini.js`, `js/store.js`, `data/*`, `AGENTS.md`, `docs/DEVAM.md` |
+| **Ortak (değiştirmeden önce diğerine haber ver)** | `js/common.js`, `js/gemini.js`, `js/store.js`, `data/*`, `AGENTS.md`, `docs/STATUS.md` |
 
 Renk kararı: palet **Pamukkale Üniversitesi kurumsal renklerine** uyumlu olacak. Renk kodlarını PAÜ'nün
 resmî kurumsal kimlik sayfasından/kılavuzundan al, tahmin etme. Yalnızca renkler kullanılır: PAÜ logosu

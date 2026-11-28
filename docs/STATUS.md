@@ -1,4 +1,4 @@
-# DEVAM — güncel durum
+# STATUS — güncel durum
 
 Ayrıntılı plan: `docs/YOL_HARITASI.md`
 

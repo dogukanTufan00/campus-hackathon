@@ -41,7 +41,7 @@ data/samples.js     örnek rektörlük evrakları
 | Süre | Doğukan + Claude | Mehmet Salih + Antigravity |
 |---|---|---|
 | 0:00–0:45 | Çekirdek + 3 modülün ilk sürümü (MVP) | Gemini API anahtarı al, sunum iskeleti (problem, çözüm, demo akışı) |
-| 0:45–1:15 | Test, hata düzeltme, GitHub Pages | MVP'yi telefonda dene, hataları DEVAM.md'ye yaz |
+| 0:45–1:15 | Test, hata düzeltme, GitHub Pages | MVP'yi telefonda dene, hataları STATUS.md'ye yaz |
 | 1:15–2:30 | Ek özellik: istatistik paneli (en sık başvuru türleri) | Ek özellik: rektörlük modülüne yeni araç (ör. toplantı notu → karar metni), ayrı dosyada |
 | 2:30–3:00 | **Özellik dondurma.** Son test, README | Sunum provası |
 
