@@ -38,12 +38,13 @@ KampüsAsist bu yükü üç ekranda yapay zekâya veriyor. Sloganımız: bürokr
 ## Demo senaryosu (~1:20)
 
 1. **Öğrenci (40 sn)** — `Öğrenci` sekmesi.
-   - Hazır örneğe tıkla: **"Hastaydım, raporluyken vizeye giremedim. Ne yapmalıyım?"**
+   - Hazır örneğe tıkla: **"24-26 Kasım raporluydum, 25 Kasım'daki Veri Yapıları vizesine giremedim. Dilekçemi hazırlar mısın?"** (ders ve tarihler içinde olduğu için dilekçe tek turda gelir).
    - Göster: cevabın altındaki gri satırlar = yapay zekânın kullandığı araçlar (🔎 yönetmelikte arandı → Madde 20, 🧮 +5 iş günü = son tarih). "Tarihi model değil kod hesapladı" de.
    - (Opsiyonel, 5 sn) 🔊'yi aç: cevap sesli okunur. 🎤 ile soru sormak da mümkün; salon gürültülüyse canlıda deneme, sadece söyle: "görme engelli öğrenci için sesli de çalışıyor".
-   - **Canlı modda** model ilk turda dilekçe yerine ders adını ve rapor tarihlerini sorabilir (demo modu sormaz). Hazır cevabın: *"Ders Veri Yapıları, vize 25 Kasım'daydı, raporum 24–26 Kasım."* İngilizce akışta tam cümle kur: *"The course is Data Structures and my report was from 24 to 26 November."* (kısa cevapta uygulama dili Türkçe sanabiliyor).
+   - Model yine de bir şey sorarsa tam cümleyle cevap ver (ör. *"Raporum 24–26 Kasım, ders Veri Yapıları."*; İngilizcede *"My report was from 24 to 26 November."*). Kısa cevapta uygulama dili yanlış tahmin edebiliyor.
    - Asistan eksik bilgi sorarsa kısa cevap ver; **dilekçe** kartı oluşunca **Örnek rapor kullan (demo)** ile raporu ekle → yapay zekâ ad ve tarihleri okuyup başvuruyla karşılaştırır (gerçek rapor yükleme, örnek belgeyi kullan). Sonra "gönderiyorum" de ve gönder.
-   - (Süre kalırsa, 10 sn) Hazır İngilizce örneğe tıkla: "I was sick and missed my midterm on 25 November…" → cevap İngilizce, dilekçe Türkçe + İngilizce çeviri.
+   - (Süre kalırsa, 10 sn) Hazır İngilizce örneğe tıkla: "I had a medical report from 24 to 26 November and missed my Data Structures midterm…" → cevap İngilizce, dilekçe Türkçe + İngilizce çeviri.
+   - Demo modunda (anahtarsız) dilekçedeki ders adı "………" boş kalıyor; canlı modda model dolduruyor. Demo modunda gösterirsen bunu dilekçe kartında üstüne gelmeden geç.
 2. **Öğrenci İşleri (30 sn)** — `Öğrenci İşleri` sekmesi.
    - Az önce gönderilen başvuru listede: **özet, öncelik, önerilen karar** ve **📎 belgenin yapay zekâ ön incelemesi**.
    - **🤖 Yanıt taslağı yaz** → taslak gelir → **Onayla**. "Kararı veren memur" cümlesini burada söyle.
