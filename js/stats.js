@@ -43,13 +43,13 @@ function renderStatsPanel() {
   const aiAgreed = decided.filter(
     (a) => ({ APPROVE: 'APPROVED', REJECT: 'REJECTED', NEEDS_INFO: 'NEEDS_INFO' })[a.suggestedDecision] === a.status
   ).length;
-  const minutes = apps.length * MINUTES_SAVED_PER_APPLICATION;
+  const minutes = decided.length * MINUTES_SAVED_PER_APPLICATION; // only applications already handled
 
   panel.innerHTML = `
     <div class="grid sm:grid-cols-3 gap-3">
       <div class="bg-white border rounded-2xl p-4">
         <div class="text-2xl font-bold">${minutes} dk</div>
-        <div class="text-xs text-slate-500">Tahmini kazanılan personel süresi (başvuru başına ~${MINUTES_SAVED_PER_APPLICATION} dk varsayımı)</div>
+        <div class="text-xs text-slate-500">Tahmini kazanılan personel süresi (sonuçlanan ${decided.length} başvuru × ~${MINUTES_SAVED_PER_APPLICATION} dk varsayımı)</div>
       </div>
       <div class="bg-white border rounded-2xl p-4">
         <div class="text-2xl font-bold">${decided.length ? Math.round((aiAgreed / decided.length) * 100) + '%' : '-'}</div>
@@ -69,10 +69,18 @@ function renderStatsPanel() {
         <span class="font-semibold">🤖 Yapay zekâ içgörüsü</span>
         <button id="insightBtn" class="ml-auto px-3 py-1.5 rounded-lg bg-indigo-600 text-white">İçgörü üret</button>
       </div>
-      <div id="insightOut" class="text-slate-600">Başvuru verisinden süreç iyileştirme önerileri çıkarır.</div>
+      <div id="insightOut" class="text-slate-600">${lastInsightHtml || 'Başvuru verisinden süreç iyileştirme önerileri çıkarır.'}</div>
     </div>`;
 
-  document.getElementById('insightBtn').onclick = () => generateInsights(apps);
+  document.getElementById('insightBtn').onclick = () => generateInsights(Store.listApplications());
+}
+
+let lastInsightHtml = ''; // keeps the last insight when the panel is re-rendered
+
+// Called by staff.js after every decision, so the numbers stay current while the panel is open.
+function refreshStatsPanel() {
+  const panel = document.getElementById('statsPanel');
+  if (panel && !panel.classList.contains('hidden')) renderStatsPanel();
 }
 
 async function generateInsights(apps) {
@@ -107,6 +115,7 @@ YALNIZCA şu JSON'u döndür: {"headline": "tek cümle", "insights": ["..."], "a
       <p class="font-medium text-slate-900">${esc(r.headline)}</p>
       <div><span class="font-medium">Gözlemler</span><ul class="list-disc ml-5">${(r.insights || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
       <div><span class="font-medium">Önerilen aksiyonlar</span><ul class="list-disc ml-5">${(r.actions || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
+    lastInsightHtml = out.innerHTML;
   } catch (err) {
     out.textContent = '';
     toast(err.message, 'error');

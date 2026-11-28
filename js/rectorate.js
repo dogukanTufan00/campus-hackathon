@@ -22,27 +22,68 @@ sampleSelect.onchange = () => {
   document.getElementById('docSender').value = d.sender;
   document.getElementById('docSubject').value = d.subject;
   document.getElementById('docBody').value = d.body;
+  document.getElementById('analysis').innerHTML = ''; // old result belongs to the previous document
 };
 
 // ---------- Incoming document analysis ----------
+// Demo-mode rules (used only without an API key): keyword routing, so custom text is still handled sensibly.
+const ROUTING_RULES = [
+  [/(arıza|klima|elektrik|kısa devre|tesisat|bina|onarım)/, 'Yapı İşleri ve Teknik Daire Başkanlığı', 'Teknik arıza', 'HIGH'],
+  [/(erasmus|uluslararası|yabancı uyruklu|değişim programı|exchange)/, 'Uluslararası İlişkiler Ofisi', 'Uluslararası işlemler', 'MEDIUM'],
+  [/(burs)/, 'Sağlık, Kültür ve Spor Daire Başkanlığı', 'Bilgi talebi (burs)', 'HIGH'],
+  [/(izin|personel|atama|kadro)/, 'Personel Daire Başkanlığı', 'Personel işlemi', 'LOW'],
+  [/(bilgi işlem|internet|e-posta|yazılım|sunucu|siber)/, 'Bilgi İşlem Daire Başkanlığı', 'Bilişim', 'MEDIUM'],
+  [/(öğrenci|kayıt|not|diploma|mezun)/, 'Öğrenci İşleri Daire Başkanlığı', 'Öğrenci işlemleri', 'MEDIUM'],
+  [/(bütçe|ödenek|harcama|satın alma|ihale)/, 'Strateji Geliştirme Daire Başkanlığı', 'Mali işler', 'MEDIUM'],
+  [/(dava|mahkeme|hukuk|itiraz dilekçesi)/, 'Hukuk Müşavirliği', 'Hukuki işlem', 'HIGH'],
+  [/(kütüphane|yayın|kitap)/, 'Kütüphane ve Dokümantasyon Daire Başkanlığı', 'Kütüphane', 'LOW'],
+];
+
+// Finds the reply deadline: a date written next to "en geç" / "kadar", otherwise none.
+function findDeadline(text) {
+  const re = /(\d{2})\.(\d{2})\.(\d{4})/g;
+  let m;
+  while ((m = re.exec(text))) {
+    const around = text.slice(Math.max(0, m.index - 20), m.index + 40).toLocaleLowerCase('tr');
+    if (/(en geç|kadar|son gün|son tarih)/.test(around)) return `${m[3]}-${m[2]}-${m[1]}`;
+  }
+  return null;
+}
+
+// Upper authorities get "arz ederim", others "rica ederim" (official correspondence rule).
+function closingFor(sender) {
+  return /(bakanlı|yök|yükseköğretim kurulu|valilik|cumhurbaşkanlığı)/i.test(sender) ? 'arz ederim' : 'rica ederim';
+}
+
 function mockAnalysis(doc) {
   const t = `${doc.subject} ${doc.body}`.toLocaleLowerCase('tr');
-  const deadline = (doc.body.match(/(\d{2})\.(\d{2})\.(\d{4})/) || []).slice(1);
-  let routeTo = 'Genel Sekreterlik';
-  let category = 'Genel yazışma';
-  let urgency = 'MEDIUM';
-  if (/(arıza|klima|elektrik|kısa devre)/.test(t)) { routeTo = 'Yapı İşleri ve Teknik Daire Başkanlığı'; category = 'Teknik arıza'; urgency = 'HIGH'; }
-  else if (/(izin|personel)/.test(t)) { routeTo = 'Personel Daire Başkanlığı'; category = 'Personel işlemi'; urgency = 'LOW'; }
-  else if (/(burs)/.test(t)) { routeTo = 'Sağlık, Kültür ve Spor Daire Başkanlığı'; category = 'Bilgi talebi (burs)'; urgency = 'HIGH'; }
+  const rule = ROUTING_RULES.find(([re]) => re.test(t));
+  const [, routeTo, category, urgency] = rule || [null, 'Genel Sekreterlik', 'Genel yazışma', 'MEDIUM'];
+  const deadline = findDeadline(doc.body);
+  const refDate = (doc.body.match(/(\d{2}\.\d{2}\.\d{4}) tarihli/) || [])[1] || '...';
+  const actions = ['Evrakı ilgili birime havale et'];
+  if (deadline) actions.push('Son tarihi takvime ekle ve 3 gün önce hatırlat');
+  actions.push('Birimden dönüş gelince cevap yazısını gönder');
   return {
-    summary: `${doc.sender}, "${doc.subject}" konusunda işlem talep ediyor.`,
+    summary: `${doc.sender || 'Gönderen'}, "${doc.subject || 'konu belirtilmemiş'}" konusunda işlem talep ediyor.`,
     category,
     routeTo,
-    routeReason: `Konu ${routeTo} görev alanına giriyor.`,
+    routeReason: rule ? `Evrakta "${t.match(rule[0])[0]}" geçiyor; bu konu ${routeTo} görev alanında.` : 'Belirgin bir birim eşleşmesi yok; genel koordinasyon için Genel Sekreterliğe.',
     urgency,
-    deadline: deadline.length && !/izin/.test(t) ? `${deadline[2]}-${deadline[1]}-${deadline[0]}` : null,
-    actions: ['Evrakı ilgili birime havale et', 'Son tarihi takvime ekle', 'Birimden dönüş gelince cevap yazısını gönder'],
-    draftReply: `T.C.\n${UNIVERSITY_NAME.toLocaleUpperCase('tr')} REKTÖRLÜĞÜ\nGenel Sekreterlik\n\nSayı  : ...\nKonu  : ${doc.subject}\n\nMuhatap: ${doc.sender.toLocaleUpperCase('tr')}\n\nİlgi  : ${new Date().toLocaleDateString('tr-TR')} tarihli yazınız.\n\nİlgi yazı ile talep edilen husus Üniversitemizin ilgili birimine (${routeTo}) iletilmiş olup gerekli çalışma yapılmaktadır. Sonuç ayrıca bildirilecektir.\n\nBilgilerinizi arz/rica ederim.\n\n                                   Genel Sekreter`,
+    deadline,
+    actions,
+    draftReply: `T.C.\n${UNIVERSITY_NAME.toLocaleUpperCase('tr')} REKTÖRLÜĞÜ\nGenel Sekreterlik\n\nSayı  : ...\nKonu  : ${doc.subject}\n\n${(doc.sender || '...').toLocaleUpperCase('tr')}\n\nİlgi  : ${refDate} tarihli yazınız.\n\nİlgi yazı ile talep edilen husus Üniversitemiz ${routeTo} tarafından incelenmektedir. Sonuç ayrıca bildirilecektir.\n\nBilgilerinizi ${closingFor(doc.sender || '')}.\n\n                                   Genel Sekreter`,
+  };
+}
+
+// Builds a demo letter from the user's own notes (so typed notes are reflected).
+function mockLetter(to, notes) {
+  const lines = notes.split('\n').map((l) => l.replace(/^\s*([-*•]|\d+[.)])\s+/, '').trim()).filter(Boolean);
+  const subject = lines[0] ? lines[0].charAt(0).toLocaleUpperCase('tr') + lines[0].slice(1) : 'Bilgilendirme';
+  const body = lines.map((l) => l.charAt(0).toLocaleUpperCase('tr') + l.slice(1).replace(/\.$/, '')).join('. ');
+  return {
+    subject,
+    text: `T.C.\n${UNIVERSITY_NAME.toLocaleUpperCase('tr')} REKTÖRLÜĞÜ\nGenel Sekreterlik\n\nSayı  : ...\nKonu  : ${subject}\n\n${(to || 'İLGİLİ BİRİMLERE').toLocaleUpperCase('tr')}\n\n${body}. Konunun ilgili personele duyurulması hususunda;\n\nBilgilerinizi ve gereğini ${closingFor(to || '')}.\n\n                                   Genel Sekreter`,
   };
 }
 
@@ -54,6 +95,7 @@ function analysisCard(doc, r, saved) {
       ${badge(PRIORITY_LABEL[r.urgency] + ' aciliyet', PRIORITY_CLASS[r.urgency])}
       ${badge(r.category, 'bg-slate-100 text-slate-700')}
       ${r.deadline ? badge('Son tarih: ' + new Date(r.deadline).toLocaleDateString('tr-TR'), 'bg-red-50 text-red-700') : ''}
+      ${r.deadline && new Date(r.deadline) < new Date(new Date().toDateString()) ? badge('Süresi geçmiş!', 'bg-red-600 text-white') : ''}
     </div>
     <p>${esc(r.summary)}</p>
     <label class="block font-medium">Havale edilecek birim
@@ -61,7 +103,7 @@ function analysisCard(doc, r, saved) {
         ${UNITS.map((u) => `<option ${u === r.routeTo ? 'selected' : ''}>${esc(u)}</option>`).join('')}
       </select>
     </label>
-    <p class="text-slate-500">Gerekçe: ${esc(r.routeReason)}</p>
+    <p class="routeReason text-slate-500">Gerekçe: ${esc(r.routeReason)}</p>
     ${r.actions?.length ? `<div><span class="font-medium">Yapılacaklar:</span><ul class="list-disc ml-5">${r.actions.map((a) => `<li>${esc(a)}</li>`).join('')}</ul></div>` : ''}
     <label class="block font-medium">Cevap yazısı taslağı
       <textarea class="draft mt-1 w-full border rounded-lg p-3 font-serif font-normal" rows="12">${esc(r.draftReply)}</textarea>
@@ -93,6 +135,15 @@ YALNIZCA şu JSON'u döndür: {"summary":"","category":"","routeTo":"","routeRea
       mock: () => mockAnalysis(doc),
     });
     out.innerHTML = analysisCard(doc, r, false);
+    // If the clerk picks another unit, the reason and the reply draft follow the new unit.
+    let currentUnit = r.routeTo;
+    out.querySelector('.routeSelect').onchange = (e) => {
+      const next = e.target.value;
+      const draft = out.querySelector('.draft');
+      draft.value = draft.value.split(currentUnit).join(next);
+      out.querySelector('.routeReason').textContent = `Gerekçe: Birim memur tarafından "${next}" olarak değiştirildi (yapay zekâ önerisi: ${r.routeTo}).`;
+      currentUnit = next;
+    };
     out.querySelector('.printBtn').onclick = () => printText(doc.subject, out.querySelector('.draft').value);
     out.querySelector('.saveBtn').onclick = () => {
       const saved = Store.addDocument({
@@ -123,10 +174,7 @@ document.getElementById('letterBtn').onclick = async () => {
 Verilen notlardan Resmî Yazışmalarda Uygulanacak Usul ve Esaslar'a uygun, kısa ve net bir resmî yazı yaz (T.C., kurum adı, Sayı, Konu, muhatap, metin, üst makama "arz ederim", ast/eş makama "rica ederim", imza yeri). Bilinmeyenler için "..." kullan.
 YALNIZCA {"subject":"", "text":""} döndür.`,
       messages: [{ role: 'user', text: `Muhatap: ${to || 'belirtilmedi'}\nNotlar:\n${notes}` }],
-      mock: {
-        subject: 'Final haftası kütüphane çalışma saatleri',
-        text: `T.C.\n${UNIVERSITY_NAME.toLocaleUpperCase('tr')} REKTÖRLÜĞÜ\nGenel Sekreterlik\n\nSayı  : ...\nKonu  : Final haftası kütüphane çalışma saatleri\n\n${(to || 'İLGİLİ BİRİMLERE').toLocaleUpperCase('tr')}\n\n2026-2027 güz yarıyılı final sınavları süresince (4-15 Ocak 2027) Merkez Kütüphanenin 24 saat açık tutulmasına karar verilmiştir. Bu süreçte güvenlik personeli sayısı artırılacaktır. Konunun birim öğrencilerinize duyurulması hususunda;\n\nBilgilerinizi ve gereğini rica ederim.\n\n                                   Genel Sekreter`,
-      },
+      mock: () => mockLetter(to, notes),
     });
     out.innerHTML = `
       <div class="bg-white border-2 border-indigo-200 rounded-2xl p-4 space-y-2 text-sm">

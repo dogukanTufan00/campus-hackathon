@@ -10,7 +10,11 @@
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <main class="max-w-5xl mx-auto px-4 py-4 space-y-4">
-    <div class="flex gap-2 text-sm">
+    <div>
+      <h1 class="text-xl font-bold">Rektörlük Evrak Masası</h1>
+      <p class="text-sm text-slate-500">Gelen evrakı yapay zekâ özetler, birim ve son tarih önerir, cevap yazısını taslaklar. Havale kararını memur verir.</p>
+    </div>
+    <div class="flex gap-2 text-sm flex-wrap">
       <button data-tab="incoming" class="tab px-3 py-1.5 rounded-lg">📥 Gelen evrak</button>
       <button data-tab="letter" class="tab px-3 py-1.5 rounded-lg">✍️ Resmî yazı oluştur</button>
       <button data-tab="registry" class="tab px-3 py-1.5 rounded-lg">🗃️ Evrak kaydı</button>
@@ -46,11 +50,11 @@
     <section id="registryTab" class="space-y-3 hidden"></section>
   </main>
 
-  <script src="js/common.js?v=3"></script>
-  <script src="js/store.js?v=3"></script>
+  <script src="js/common.js?v=5"></script>
+  <script src="js/store.js?v=5"></script>
   <script src="js/gemini.js?v=7"></script>
   <script src="data/regulations.js?v=3"></script>
   <script src="data/samples.js?v=3"></script>
-  <script src="js/rectorate.js?v=3"></script>
+  <script src="js/rectorate.js?v=5"></script>
 </body>
 </html>

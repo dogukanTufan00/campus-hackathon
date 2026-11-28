@@ -57,6 +57,7 @@ const Store = (() => {
     listApplications: () => read(KEYS.applications, []),
     addApplication: (app) => addTo(KEYS.applications, 'OIS', { status: 'PENDING', ...app }),
     updateApplication: (id, patch) => updateIn(KEYS.applications, id, patch),
+    removeApplications: (predicate) => write(KEYS.applications, read(KEYS.applications, []).filter((a) => !predicate(a))),
 
     listDocuments: () => read(KEYS.documents, []),
     addDocument: (doc) => addTo(KEYS.documents, 'EVR', { status: 'ROUTED', ...doc }),

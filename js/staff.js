@@ -37,6 +37,7 @@ function appCard(a) {
         ${badge(PRIORITY_LABEL[a.priority] || a.priority, PRIORITY_CLASS[a.priority] || '')}
         <span class="font-semibold">${esc(a.typeName)}</span>
         ${badge(STATUS_LABEL[a.status], STATUS_CLASS[a.status])}
+        ${a.eligible === false ? badge('✗ Şartlar sağlanmıyor', 'bg-red-100 text-red-700') : ''}
         ${a.attachment ? DocumentCheck.overallBadge(a.attachment.verification?.overall) : ''}
         ${a.language && a.language !== 'tr' ? badge('🌐 ' + a.language.toUpperCase(), 'bg-sky-100 text-sky-700') : ''}
         <span class="text-slate-400 ml-auto text-xs">${esc(a.reference)} · ${formatDate(a.createdAt)}</span>
@@ -82,8 +83,12 @@ function appCard(a) {
   </details>`;
 }
 
-async function draftReply(app, decision, textarea) {
-  textarea.value = 'Taslak yazılıyor…';
+async function draftReply(app, decision, textarea, card) {
+  // While drafting, all buttons are locked so a half-written placeholder can never be saved.
+  const buttons = card.querySelectorAll('button');
+  buttons.forEach((b) => (b.disabled = true));
+  textarea.disabled = true;
+  textarea.placeholder = 'Taslak yazılıyor…';
   const decisionText = { APPROVED: 'onaylandı', REJECTED: 'reddedildi', NEEDS_INFO: 'eksik bilgi/belge nedeniyle bekletiliyor' }[decision];
   try {
     const result = await Gemini.generateJson({
@@ -103,18 +108,28 @@ YALNIZCA {"reply": "metin"} döndür.`,
     });
     textarea.value = result.reply;
   } catch (err) {
-    textarea.value = '';
     toast(err.message, 'error');
+  } finally {
+    buttons.forEach((b) => (b.disabled = false));
+    textarea.disabled = false;
+    textarea.placeholder = '';
   }
 }
 
 function bindCard(el, app) {
   const textarea = el.querySelector('.reply');
   const suggested = { APPROVE: 'APPROVED', REJECT: 'REJECTED', NEEDS_INFO: 'NEEDS_INFO' }[app.suggestedDecision] || 'APPROVED';
-  el.querySelector('.draftBtn').onclick = () => draftReply(app, suggested, textarea);
+  el.querySelector('.draftBtn').onclick = () => draftReply(app, suggested, textarea, el);
   el.querySelectorAll('.act').forEach((btn) => {
     btn.onclick = () => {
-      Store.updateApplication(app.id, { status: btn.dataset.s, staffReply: textarea.value.trim() });
+      const reply = textarea.value.trim();
+      if (!reply) {
+        toast('Önce öğrenciye yanıt yaz ya da "Yanıt taslağı yaz"a bas.', 'error');
+        textarea.focus();
+        return;
+      }
+      if (btn.dataset.s === 'REJECTED' && !confirm(`${app.reference} reddedilsin mi?`)) return;
+      Store.updateApplication(app.id, { status: btn.dataset.s, staffReply: reply, decidedAt: new Date().toISOString() });
       toast(`${app.reference}: ${STATUS_LABEL[btn.dataset.s]}`);
       render();
     };
@@ -122,6 +137,7 @@ function bindCard(el, app) {
 }
 
 function render() {
+  const openIds = [...document.querySelectorAll('#list details[data-id][open]')].map((d) => d.dataset.id);
   const apps = Store.listApplications();
   renderStats(apps);
   renderFilters();
@@ -134,13 +150,29 @@ function render() {
     return;
   }
   list.innerHTML = shown.map(appCard).join('');
-  list.querySelectorAll('[data-id]').forEach((el) => bindCard(el, shown.find((a) => a.id === el.dataset.id)));
+  list.querySelectorAll('[data-id]').forEach((el) => {
+    if (openIds.includes(el.dataset.id)) el.open = true; // keep cards the clerk had open
+    bindCard(el, shown.find((a) => a.id === el.dataset.id));
+  });
+  if (typeof refreshStatsPanel === 'function') refreshStatsPanel();
+}
+
+// Sample applications are marked so loading them again replaces them instead of duplicating.
+function loadSamples() {
+  Store.removeApplications((a) => a.sample);
+  SAMPLE_APPLICATIONS.forEach((a) => Store.addApplication({ ...a, sample: true }));
 }
 
 document.getElementById('loadSamples').onclick = () => {
-  SAMPLE_APPLICATIONS.forEach((a) => Store.addApplication(a));
-  toast('Örnek başvurular eklendi');
+  loadSamples();
+  toast('Örnek başvurular yüklendi');
   render();
 };
+
+// First visit: show sample data so the panel is never empty in a demo.
+if (!localStorage.getItem('osa.samplesSeeded')) {
+  localStorage.setItem('osa.samplesSeeded', '1');
+  if (!Store.listApplications().length) loadSamples();
+}
 
 render();

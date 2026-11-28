@@ -30,22 +30,22 @@
       <div id="suggestions" class="flex flex-wrap gap-2"></div>
       <form id="chatForm" class="sticky bottom-0 bg-slate-50 py-2 flex gap-2">
         <!-- Voice assistant controls are rendered here by js/voice.js (owner: Salih) -->
-        <div id="voiceSlot" class="flex gap-2"></div>
-        <input id="chatInput" class="flex-1 border rounded-xl px-4 py-3" placeholder="Sorunu ya da durumunu yaz..." autocomplete="off">
-        <button class="px-4 rounded-xl bg-indigo-600 text-white font-medium">Gönder</button>
+        <div id="voiceSlot" class="flex gap-1 sm:gap-2 shrink-0"></div>
+        <input id="chatInput" class="flex-1 min-w-0 border rounded-xl px-3 sm:px-4 py-3" placeholder="Sorunu yaz..." autocomplete="off">
+        <button id="sendBtn" class="shrink-0 px-3 sm:px-4 rounded-xl bg-indigo-600 text-white font-medium disabled:opacity-50">Gönder</button>
       </form>
     </section>
 
     <section id="mineTab" class="space-y-3 hidden"></section>
   </main>
 
-  <script src="js/common.js?v=3"></script>
-  <script src="js/store.js?v=3"></script>
+  <script src="js/common.js?v=5"></script>
+  <script src="js/store.js?v=5"></script>
   <script src="js/gemini.js?v=7"></script>
   <script src="data/regulations.js?v=3"></script>
   <script src="js/tools.js?v=5"></script>
   <script src="js/documents.js?v=1"></script>
-  <script src="js/student.js?v=9"></script>
+  <script src="js/student.js?v=10"></script>
   <script src="js/voice.js?v=2"></script>
 </body>
 </html>

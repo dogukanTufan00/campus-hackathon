@@ -72,29 +72,32 @@ function badge(text, cls) {
 // Renders the top bar with navigation and the settings dialog.
 function renderHeader(active) {
   const links = [
-    ['student', 'student.html', 'Öğrenci'],
-    ['staff', 'staff.html', 'Öğrenci İşleri'],
-    ['rectorate', 'rectorate.html', 'Rektörlük'],
+    // [id, page, label, icon, short label for phones]
+    ['student', 'student.html', 'Öğrenci', '🧑‍🎓', 'Öğrenci'],
+    ['staff', 'staff.html', 'Öğrenci İşleri', '🗂️', 'İşler'],
+    ['rectorate', 'rectorate.html', 'Rektörlük', '🏛️', 'Rektör'],
   ];
   const demo = !Settings.getApiKey();
   const header = document.createElement('header');
   header.className = 'sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-slate-200';
   header.innerHTML = `
     <div class="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3">
-      <a href="index.html" class="font-bold text-slate-900 shrink-0">🎓 KampüsAsist</a>
-      <nav class="flex gap-1 overflow-x-auto text-sm">
+      <a href="index.html" class="flex items-center gap-2 font-bold text-slate-900 shrink-0" aria-label="KampüsAsist ana sayfa">
+        <img src="assets/logo-mark.svg" alt="" class="w-7 h-7"><span class="hidden sm:inline">KampüsAsist</span>
+      </a>
+      <nav class="flex gap-1 text-sm min-w-0">
         ${links
           .map(
-            ([id, href, label]) =>
-              `<a href="${href}" class="px-3 py-1.5 rounded-lg whitespace-nowrap ${
+            ([id, href, label, icon, short]) =>
+              `<a href="${href}" ${id === active ? 'aria-current="page"' : ''} class="px-2 sm:px-3 py-1.5 rounded-lg whitespace-nowrap ${
                 id === active ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'
-              }">${label}</a>`
+              }"><span aria-hidden="true">${icon}</span> <span class="sm:hidden">${short}</span><span class="hidden sm:inline">${label}</span></a>`
           )
           .join('')}
       </nav>
-      <button id="settingsBtn" class="ml-auto shrink-0 text-xs px-2.5 py-1.5 rounded-lg border ${
+      <button id="settingsBtn" title="${demo ? 'Demo modu: API anahtarı yok, hazır örnek yanıtlar kullanılıyor' : 'Gemini bağlı'}" class="ml-auto shrink-0 text-xs px-2.5 py-1.5 rounded-lg border ${
         demo ? 'border-amber-300 bg-amber-50 text-amber-700' : 'border-emerald-300 bg-emerald-50 text-emerald-700'
-      }">${demo ? 'Demo modu' : 'Gemini bağlı'} ⚙</button>
+      }"><span class="hidden sm:inline">${demo ? 'Demo modu' : 'Gemini bağlı'} </span>⚙</button>
     </div>`;
   document.body.prepend(header);
   header.querySelector('#settingsBtn').addEventListener('click', openSettings);
@@ -104,8 +107,8 @@ function openSettings() {
   const overlay = document.createElement('div');
   overlay.className = 'fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4';
   overlay.innerHTML = `
-    <div class="bg-white rounded-2xl p-5 w-full max-w-md space-y-3">
-      <h2 class="font-semibold text-lg">Ayarlar</h2>
+    <div class="bg-white rounded-2xl p-5 w-full max-w-md space-y-3" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <h2 id="settingsTitle" class="font-semibold text-lg">Ayarlar</h2>
       <p class="text-sm text-slate-600">Gemini API anahtarını <a class="text-indigo-600 underline" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>'dan alabilirsin. Anahtar yalnızca bu tarayıcıda saklanır. Boş bırakırsan uygulama demo modunda örnek yanıtlarla çalışır.</p>
       <label class="block text-sm font-medium">API anahtarı
         <input id="apiKeyInput" type="password" class="mt-1 w-full border rounded-lg px-3 py-2" value="${esc(Settings.getApiKey())}" placeholder="AIza...">
@@ -124,7 +127,17 @@ function openSettings() {
       </div>
     </div>`;
   document.body.appendChild(overlay);
-  overlay.querySelector('#cancelSettings').onclick = () => overlay.remove();
+  // Close with the button, the Escape key or a click on the dark background.
+  const close = () => {
+    overlay.remove();
+    document.removeEventListener('keydown', onKey);
+    document.getElementById('settingsBtn')?.focus();
+  };
+  const onKey = (e) => e.key === 'Escape' && close();
+  document.addEventListener('keydown', onKey);
+  overlay.addEventListener('click', (e) => e.target === overlay && close());
+  overlay.querySelector('#cancelSettings').onclick = close;
+  overlay.querySelector('#apiKeyInput').focus();
   overlay.querySelector('#saveSettings').onclick = () => {
     Settings.setApiKey(overlay.querySelector('#apiKeyInput').value);
     Settings.setModel(overlay.querySelector('#modelInput').value);
@@ -152,11 +165,22 @@ function openSettings() {
   };
 }
 
-// Opens a printable page for an official text (petition or letter).
+// Prints an official text (petition or letter). Uses a hidden iframe instead of a new window,
+// so pop-up blockers cannot stop it. The browser's print dialog also offers "Save as PDF".
 function printText(title, text) {
-  const win = window.open('', '_blank');
-  win.document.write(`<html><head><title>${esc(title)}</title></head>
+  const frame = document.createElement('iframe');
+  frame.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0';
+  document.body.appendChild(frame);
+  const doc = frame.contentDocument;
+  doc.open();
+  doc.write(`<html><head><title>${esc(title)}</title></head>
     <body style="font-family: 'Times New Roman', serif; max-width: 700px; margin: 40px auto; font-size: 15px; line-height: 1.6; white-space: pre-wrap;">${esc(text)}</body></html>`);
-  win.document.close();
-  win.print();
+  doc.close();
+  try {
+    frame.contentWindow.focus();
+    frame.contentWindow.print();
+  } catch {
+    toast('Yazdırma penceresi açılamadı.', 'error');
+  }
+  setTimeout(() => frame.remove(), 60000);
 }

@@ -118,7 +118,11 @@ function mockReply(userText) {
   const t = userText.toLocaleLowerCase('tr');
   const p = Store.getProfile();
   const english = /(sick|missed|midterm|medical|exam|what should)/.test(t);
-  if (english || /(hasta|rapor|mazeret|vize|giremedim)/.test(t)) {
+  // Demo mode also looks at the conversation: an answer to the freeze question continues the freeze flow.
+  const previous = conversation.filter((m) => m.role === 'assistant').slice(-1)[0];
+  const prev = previous ? JSON.parse(previous.text) : null;
+  const freezeFollowUp = prev?.intent === 'COLLECTING' && (prev.citations || []).includes('Madde 30');
+  if (!freezeFollowUp && (english || /(hasta|rapor|mazeret|vize|giremedim)/.test(t))) {
     return {
       reply: english
         ? 'Get well soon. This is a make-up exam application under Article 20. You must apply within 5 business days after your medical report ends; your deadline is 3 December 2026, so you are on time. I prepared your petition in Turkish (official language) with an English translation below. Do not forget to attach your medical report.'
@@ -146,12 +150,65 @@ function mockReply(userText) {
       },
     };
   }
+  if (freezeFollowUp) {
+    return {
+      reply: 'Teşekkürler. Gerekçen Madde 30 kapsamında. Güz dönemi son başvuru tarihi (23 Ekim 2026) geçti; ancak sonradan doğan sağlık sorunları için dönem içinde başvuru yapılabiliyor. Dilekçeni hazırladım, gerekçe belgeni eklemeyi unutma.',
+      language: 'tr',
+      citations: ['Madde 30'],
+      _tools: ['🔎 Yönetmelikte arandı: "kayıt dondurma gerekçe" → Madde 30', '📅 Akademik takvime bakıldı'],
+      intent: 'PETITION_READY',
+      petition: {
+        typeId: 'REGISTRATION_FREEZE', typeName: 'Kayıt dondurma', article: 'Madde 30', eligible: true,
+        eligibilityReason: 'Son tarih geçmiş ama gerekçe sonradan doğan bir durum; Madde 30 istisnası kapsamında değerlendirilebilir.',
+        requiredDocs: ['Gerekçeyi gösteren belge (rapor vb.)'],
+        summary: `Öğrenci kayıt dondurmak istiyor. Gerekçe: ${userText.slice(0, 120)}`,
+        priority: 'MEDIUM', decidedBy: 'Fakülte Yönetim Kurulu', suggestedDecision: 'NEEDS_INFO',
+        suggestedReason: 'Gerekçe belgesi incelendikten sonra fakülte yönetim kuruluna sunulmalı.',
+        text: `${UNIVERSITY_NAME.toLocaleUpperCase('tr')}\n${(p.department || '...').toLocaleUpperCase('tr')} BÖLÜM BAŞKANLIĞINA\n\nBölümünüz ${p.studentNo || '...'} numaralı öğrencisiyim. ${userText.trim().replace(/\.?$/, '.')} Bu nedenle yönetmeliğin 30. maddesi uyarınca 2026-2027 güz yarıyılında kaydımın dondurulması hususunda;\n\nGereğinin yapılmasını arz ederim.\n\n${new Date().toLocaleDateString('tr-TR')}\n\nAd Soyad: ${p.name || '...'}\nÖğrenci No: ${p.studentNo || '...'}\nBölüm: ${p.department || '...'}\nİmza:\n\nEkler:\n1. Gerekçe belgesi`,
+        textTranslation: null,
+      },
+    };
+  }
+  if (/(itiraz|notuma|appeal|grade)/.test(t)) {
+    return {
+      reply: 'Sınav sonucuna itiraz Madde 23\'e göre yapılır: sonuçların ilanından itibaren 5 iş günü içinde bölüm başkanlığına dilekçe verirsin; itiraz maddi hata (ör. puanın toplanmaması) için incelenir ve sonuç 10 iş günü içinde bildirilir. Final notları 19 Ocak 2027\'de ilan edilecek; bu durumda son itiraz günün 26 Ocak 2027. Hangi ders ve hangi sınav için itiraz etmek istiyorsun?',
+      language: 'tr',
+      citations: ['Madde 23'],
+      _tools: ['🔎 Yönetmelikte arandı: "sınav sonucu itiraz" → Madde 23', '📅 Akademik takvime bakıldı', '🧮 2027-01-19 + 5 iş günü = 2027-01-26'],
+      intent: 'COLLECTING',
+      petition: null,
+    };
+  }
   if (/(dondur)/.test(t)) {
     return {
       reply: 'Kayıt dondurma Madde 30\'a göre en fazla iki yarıyıl yapılabilir. Güz dönemi son başvuru tarihi 23 Ekim 2026 idi; ancak ani hastalık gibi sonradan doğan durumlarda dönem içinde de başvurabilirsin. Gerekçen nedir (sağlık, askerlik, ailevi, ekonomik)? Belgen var mı?',
       citations: ['Madde 30'],
       _tools: ['🔎 Yönetmelikte arandı: "kayıt dondurma" → Madde 30', '📅 Akademik takvime bakıldı'],
       intent: 'COLLECTING',
+      petition: null,
+    };
+  }
+  // Generic demo answer: search the regulation; if nothing matches, say it is out of scope.
+  const hit = RegulationTools.handlers.search_regulation({ query: userText });
+  if (!hit.found) {
+    return {
+      reply: 'Bu konu yönetmelikte yer almıyor, o yüzden kesin bilgi veremem. Öğrenci işleri (ya da ilgili birim, ör. yemekhane için SKS) ile iletişime geçmeni öneririm. Yönetmelikle ilgili bir sorun olursa yardımcı olurum.',
+      language: 'tr',
+      citations: [],
+      _tools: [`🔎 Yönetmelikte arandı: "${userText.slice(0, 30)}" → sonuç yok`],
+      intent: 'ANSWER',
+      petition: null,
+    };
+  }
+  if (!/(devam|devamsız)/.test(t)) {
+    const first = hit.articles[0];
+    const number = first.split(' - ')[0];
+    return {
+      reply: `Yönetmelikte ilgili madde: ${first.split(': ').slice(1).join(': ')}`,
+      language: 'tr',
+      citations: [number],
+      _tools: [`🔎 Yönetmelikte arandı: "${userText.slice(0, 30)}" → ${number}`],
+      intent: 'ANSWER',
       petition: null,
     };
   }
@@ -168,7 +225,7 @@ function mockReply(userText) {
 function addBubble(role, html) {
   const wrap = document.createElement('div');
   wrap.className = role === 'user' ? 'flex justify-end' : 'flex justify-start';
-  wrap.innerHTML = `<div class="max-w-[90%] rounded-2xl px-4 py-3 text-sm ${
+  wrap.innerHTML = `<div class="max-w-[90%] min-w-0 break-words [overflow-wrap:anywhere] rounded-2xl px-4 py-3 text-sm ${
     role === 'user' ? 'bg-indigo-600 text-white' : 'bg-white border'
   }">${html}</div>`;
   messagesEl.appendChild(wrap);
@@ -265,6 +322,18 @@ function renderPetitionCard(petition, afterEl, language = 'tr') {
   }
   card.querySelector('.submitBtn').onclick = (e) => {
     const profile = Store.getProfile();
+    if (!profile.name || !profile.studentNo) {
+      toast('Önce "Öğrenci bilgilerim" bölümünü doldur.', 'error');
+      document.getElementById('profileBox').open = true;
+      return;
+    }
+    // If the profile was filled after the petition was written, replace the "..." placeholders.
+    const textarea = card.querySelector('.petitionText');
+    textarea.value = textarea.value
+      .replace(/Ad Soyad: \.\.\./g, `Ad Soyad: ${profile.name}`)
+      .replace(/Öğrenci No: \.\.\./g, `Öğrenci No: ${profile.studentNo}`)
+      .replace(/Bölüm: \.\.\./g, `Bölüm: ${profile.department}`)
+      .replace(/Bölümünüz \.\.\. numaralı/g, `Bölümünüz ${profile.studentNo} numaralı`);
     const app = Store.addApplication({
       student: profile,
       ...petition,
@@ -286,6 +355,9 @@ async function send(text) {
   conversation.push({ role: 'user', text });
   currentLanguage = detectLanguage(text);
   inputEl.value = '';
+  // One question at a time: lock the input until the answer arrives.
+  inputEl.disabled = true;
+  document.getElementById('sendBtn').disabled = true;
   document.getElementById('suggestions').innerHTML = '';
   const thinking = addBubble('assistant', '<div class="tools"></div><span class="animate-pulse text-slate-500">Yönetmelik inceleniyor…</span>');
   const started = Date.now();
@@ -339,6 +411,9 @@ async function send(text) {
     addBubble('assistant', `<span class="text-red-600">Bir hata oluştu: ${esc(err.message)}</span>`);
   } finally {
     clearInterval(ticker);
+    inputEl.disabled = false;
+    document.getElementById('sendBtn').disabled = false;
+    inputEl.focus();
   }
 }
 
