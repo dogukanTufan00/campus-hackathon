@@ -338,6 +338,7 @@ function renderPetitionCard(petition, afterEl, language = 'tr') {
                 <input type="file" accept="image/*" capture="environment" class="docInput hidden">
               </label>
               <button type="button" class="sampleDocBtn px-3 py-2 rounded-lg border bg-white">Örnek rapor kullan (demo)</button>
+              <a href="demo/ornek-rapor.html?ad=${encodeURIComponent(Store.getProfile().name || 'Demo Öğrenci')}" target="_blank" rel="noopener" class="px-3 py-2 text-indigo-600 underline">Örnek raporu ayrı sekmede aç ↗</a>
             </div>
             <p class="text-xs text-slate-500">Demo: gerçek sağlık raporu yükleme; örnek belge kullan.</p>
             <div class="docResult"></div>

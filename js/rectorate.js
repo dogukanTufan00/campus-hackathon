@@ -204,37 +204,9 @@ function showAnalysis(out, doc, r) {
 
 // ---------- Scan a paper document: the AI reads the photo and fills the form ----------
 // Draws a clearly marked SAMPLE official letter (the lab-failure sample) as an image for the demo.
+// The drawing itself lives in js/documents.js so demo/ornek-evrak.html can show the same letter.
 function sampleLetterImage() {
-  const d = SAMPLE_DOCUMENTS[1];
-  const words = d.body.split(' ');
-  const lines = [];
-  let line = '';
-  words.forEach((w) => {
-    if ((line + ' ' + w).length > 62) {
-      lines.push(line);
-      line = w;
-    } else line = line ? `${line} ${w}` : w;
-  });
-  lines.push(line);
-  const body = lines.map((l, i) => `<text x="80" y="${420 + i * 34}">${esc(l)}</text>`).join('');
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="820" height="1100" viewBox="0 0 820 1100">
-    <rect width="820" height="1100" fill="#fffef9"/>
-    <text x="410" y="560" font-size="120" fill="#e11d48" fill-opacity="0.08" text-anchor="middle" transform="rotate(-30 410 560)" font-family="Arial" font-weight="700">ÖRNEKTİR</text>
-    <g font-family="Times New Roman, serif" font-size="22" fill="#111">
-      <text x="410" y="80" text-anchor="middle" font-weight="700">T.C.</text>
-      <text x="410" y="112" text-anchor="middle" font-weight="700">ÖRNEK ÜNİVERSİTESİ</text>
-      <text x="410" y="144" text-anchor="middle" font-weight="700">${esc(d.sender.toLocaleUpperCase('tr'))}</text>
-      <text x="80" y="220">Sayı  : E-12345678-010-2026/417</text>
-      <text x="600" y="220">25.11.2026</text>
-      <text x="80" y="256">Konu  : ${esc(d.subject)}</text>
-      <text x="410" y="340" text-anchor="middle" font-weight="700">REKTÖRLÜK MAKAMINA</text>
-      ${body}
-      <text x="560" y="${460 + lines.length * 34}">Dekan (Örnek)</text>
-      <text x="560" y="${494 + lines.length * 34}">e-imzalıdır</text>
-      <text x="80" y="${600 + lines.length * 34}">Ek: Arıza tespit tutanağı (1 sayfa)</text>
-    </g>
-    <text x="410" y="1060" font-size="16" fill="#e11d48" text-anchor="middle" font-family="Arial">KampüsAsist demosu için hazırlanmış ÖRNEK evraktır, geçerliliği yoktur.</text>
-  </svg>`;
+  const svg = DocumentCheck.sampleLetterSvg(SAMPLE_DOCUMENTS[1]);
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 

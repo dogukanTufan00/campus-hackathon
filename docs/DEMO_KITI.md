@@ -18,6 +18,8 @@ Tüm kişi, kurum ve belgeler **kurgusal / örnektir**.
 
 Canlı site: https://dogukantufan00.github.io/campus-hackathon/
 Örnek rapor: https://dogukantufan00.github.io/campus-hackathon/demo/ornek-rapor.html?ad=Demo%20%C3%96%C4%9Frenci
+Örnek resmî evrak (rektörlük taraması için): https://dogukantufan00.github.io/campus-hackathon/demo/ornek-evrak.html
+(İkisine de uygulamadaki "…ayrı sekmede aç ↗" bağlantılarından ulaşılabilir.)
 
 ## 2. Öğrenci ekranı
 
