@@ -10,7 +10,7 @@
   const LANGS = { tr: 'tr-TR', en: 'en-US', ar: 'ar-SA', de: 'de-DE', fr: 'fr-FR', ru: 'ru-RU', es: 'es-ES', fa: 'fa-IR', az: 'az-AZ' };
   const toLocale = (code) => LANGS[(code || 'tr').slice(0, 2).toLowerCase()] || code || 'tr-TR';
 
-  const btnBase = 'shrink-0 w-12 rounded-xl border bg-white text-xl grid place-items-center transition';
+  const btnBase = 'shrink-0 w-10 sm:w-12 rounded-xl border bg-white text-lg sm:text-xl grid place-items-center transition';
   const notify = (msg) => (typeof toast === 'function' ? toast(msg, 'error') : console.warn(msg));
 
   // ---------- 🔊 read answers aloud ----------
