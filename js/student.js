@@ -41,6 +41,23 @@ document.querySelectorAll('.tab').forEach((b) => (b.onclick = () => showTab(b.da
 // ---------- AI prompt ----------
 // withTools = true: the model gets no regulation text, it must look things up with tools.
 // withTools = false (fallback): the whole regulation is pasted into the prompt, as before.
+// Detects the language of the student's message in code. The small (lite) model tends to
+// answer in Turkish because the prompt is Turkish, so we tell it the answer language explicitly.
+const LANGUAGE_NAMES = { tr: 'Türkçe', en: 'English', ar: 'العربية (Arabic)', ru: 'Русский (Russian)', de: 'Deutsch', fr: 'Français', es: 'Español', fa: 'فارسی (Persian)' };
+function detectLanguage(text) {
+  const t = ` ${text.toLowerCase()} `;
+  if (/[؀-ۿ]/.test(t)) return /[پچژگ]/.test(t) ? 'fa' : 'ar';
+  if (/[Ѐ-ӿ]/.test(t)) return 'ru';
+  // ö and ü exist in both Turkish and German, so German markers are checked first.
+  if (/[äß]/.test(t) || /\s(ich|und|nicht|die|der|habe|wie)\s/.test(t)) return 'de';
+  if (/[çğış]/.test(t) || /\s(ve|bir|ne|nasıl|mi|mı|için|var|yok|ders|sınav)\s/.test(t)) return 'tr';
+  if (/\s(je|est|les|pas|examen|comment)\s/.test(t) || /[àèêç]/.test(t)) return 'fr';
+  if (/\s(el|los|que|cómo|examen|estaba)\s/.test(t) || /[ñ¿¡]/.test(t)) return 'es';
+  if (/\s(the|i|my|is|was|what|how|can|do|and|to)\s/.test(t)) return 'en';
+  return 'tr';
+}
+let currentLanguage = 'tr';
+
 // preSearch: articles we already found for the student's message (sent with the prompt to save a round trip).
 function buildSystemPrompt(withTools, preSearch) {
   const p = Store.getProfile();
@@ -61,7 +78,14 @@ ARAÇ KURALLARI (hız önemli, gereksiz araç çağırma):
     : `BİLGİ KAYNAĞIN (yalnızca bunu kullan, madde uydurma):
 ${REGULATION_TEXT}
 ${ACADEMIC_CALENDAR}`;
-  return `Sen ${UNIVERSITY_NAME} öğrenci işlerinin yapay zekâ asistanısın. Öğrencilere kısa ve net yardım edersin. Uluslararası öğrencilere de hizmet verirsin.
+  const langName = LANGUAGE_NAMES[currentLanguage] || currentLanguage;
+  const langRule =
+    currentLanguage === 'tr'
+      ? 'CEVAP DİLİ: Türkçe. "language": "tr", "textTranslation": null.'
+      : `CEVAP DİLİ: ${langName}. Öğrenci bu dilde yazdı. "reply" alanını MUTLAKA ${langName} dilinde yaz (Türkçe YAZMA), "language": "${currentLanguage}". Dilekçe "text" Türkçe kalır, "textTranslation" ${langName} dilinde olur.`;
+  return `${langRule}
+
+Sen ${UNIVERSITY_NAME} öğrenci işlerinin yapay zekâ asistanısın. Öğrencilere kısa ve net yardım edersin. Uluslararası öğrencilere de hizmet verirsin.
 Bugünün tarihi: ${todayText()} (${todayIso}).
 Öğrenci: ${p.name || 'belirtilmedi'}, No: ${p.studentNo || 'belirtilmedi'}, Bölüm: ${p.department || 'belirtilmedi'}.
 
@@ -84,7 +108,9 @@ KURALLAR:
 
 YALNIZCA şu JSON'u döndür:
 {"reply": "öğrenciye mesajın", "language": "tr", "citations": ["Madde 20"], "intent": "ANSWER | COLLECTING | PETITION_READY",
- "petition": null veya {"typeId": "", "typeName": "", "article": "", "eligible": true, "eligibilityReason": "", "requiredDocs": [], "summary": "personel için tek cümle özet", "priority": "HIGH|MEDIUM|LOW", "decidedBy": "", "suggestedDecision": "APPROVE|REJECT|NEEDS_INFO", "suggestedReason": "", "text": "Türkçe dilekçe metni", "textTranslation": null}}`;
+ "petition": null veya {"typeId": "", "typeName": "", "article": "", "eligible": true, "eligibilityReason": "", "requiredDocs": [], "summary": "personel için tek cümle özet", "priority": "HIGH|MEDIUM|LOW", "decidedBy": "", "suggestedDecision": "APPROVE|REJECT|NEEDS_INFO", "suggestedReason": "", "text": "Türkçe dilekçe metni", "textTranslation": null}}
+
+TEKRAR: ${langRule}`;
 }
 
 // Demo-mode answers so the app works without an API key or internet.
@@ -258,6 +284,7 @@ async function send(text) {
   if (!text.trim()) return;
   addBubble('user', esc(text));
   conversation.push({ role: 'user', text });
+  currentLanguage = detectLanguage(text);
   inputEl.value = '';
   document.getElementById('suggestions').innerHTML = '';
   const thinking = addBubble('assistant', '<div class="tools"></div><span class="animate-pulse text-slate-500">Yönetmelik inceleniyor…</span>');
@@ -303,6 +330,7 @@ async function send(text) {
     }
     thinking.remove();
     delete result._tools;
+    result.language = currentLanguage !== 'tr' ? currentLanguage : result.language || 'tr';
     conversation.push({ role: 'assistant', text: JSON.stringify(result) });
     renderAssistant(result, toolLabels);
   } catch (err) {
