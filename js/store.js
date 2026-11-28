@@ -1,0 +1,70 @@
+// Data layer. Everything is kept in the browser's localStorage so the demo
+// needs no server. Student and staff pages share the same data in one browser.
+
+const Store = (() => {
+  const KEYS = {
+    applications: 'osa.applications',
+    documents: 'osa.documents',
+    profile: 'osa.profile',
+  };
+
+  function read(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  function write(key, value) {
+    localStorage.setItem(key, JSON.stringify(value));
+  }
+
+  function newId() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  }
+
+  // Human-friendly reference number, e.g. OIS-2026-0003.
+  function nextReference(prefix, list) {
+    const year = new Date().getFullYear();
+    return `${prefix}-${year}-${String(list.length + 1).padStart(4, '0')}`;
+  }
+
+  function addTo(key, prefix, item) {
+    const list = read(key, []);
+    const record = {
+      id: newId(),
+      reference: nextReference(prefix, list),
+      createdAt: new Date().toISOString(),
+      ...item,
+    };
+    list.unshift(record);
+    write(key, list);
+    return record;
+  }
+
+  function updateIn(key, id, patch) {
+    const list = read(key, []);
+    const index = list.findIndex((x) => x.id === id);
+    if (index === -1) return null;
+    list[index] = { ...list[index], ...patch, updatedAt: new Date().toISOString() };
+    write(key, list);
+    return list[index];
+  }
+
+  return {
+    listApplications: () => read(KEYS.applications, []),
+    addApplication: (app) => addTo(KEYS.applications, 'OIS', { status: 'PENDING', ...app }),
+    updateApplication: (id, patch) => updateIn(KEYS.applications, id, patch),
+
+    listDocuments: () => read(KEYS.documents, []),
+    addDocument: (doc) => addTo(KEYS.documents, 'EVR', { status: 'ROUTED', ...doc }),
+    updateDocument: (id, patch) => updateIn(KEYS.documents, id, patch),
+
+    getProfile: () => read(KEYS.profile, { name: '', studentNo: '', department: '' }),
+    saveProfile: (profile) => write(KEYS.profile, profile),
+
+    clearAll: () => Object.values(KEYS).forEach((k) => localStorage.removeItem(k)),
+  };
+})();

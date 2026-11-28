@@ -1,0 +1,137 @@
+// Student affairs panel: AI-sorted inbox, the clerk makes the final decision.
+
+renderHeader('staff');
+
+let activeFilter = 'PENDING';
+const PRIORITY_ORDER = { HIGH: 0, MEDIUM: 1, LOW: 2 };
+const DECISION_LABEL = { APPROVE: 'Onay öneriliyor', REJECT: 'Ret öneriliyor', NEEDS_INFO: 'Eksik bilgi öneriliyor' };
+const DECISION_CLASS = { APPROVE: 'text-emerald-700', REJECT: 'text-red-700', NEEDS_INFO: 'text-amber-700' };
+
+function renderStats(apps) {
+  const count = (fn) => apps.filter(fn).length;
+  const tiles = [
+    ['Bekleyen', count((a) => a.status === 'PENDING')],
+    ['Yüksek öncelik', count((a) => a.status === 'PENDING' && a.priority === 'HIGH')],
+    ['Onaylanan', count((a) => a.status === 'APPROVED')],
+    ['Toplam', apps.length],
+  ];
+  document.getElementById('stats').innerHTML = tiles
+    .map(([label, value]) => `<div class="bg-white border rounded-2xl p-4"><div class="text-2xl font-bold">${value}</div><div class="text-xs text-slate-500">${label}</div></div>`)
+    .join('');
+}
+
+function renderFilters() {
+  const filters = [['PENDING', 'Bekleyen'], ['NEEDS_INFO', 'Eksik bilgi'], ['APPROVED', 'Onaylanan'], ['REJECTED', 'Reddedilen'], ['ALL', 'Tümü']];
+  const el = document.getElementById('filters');
+  el.innerHTML = filters
+    .map(([id, label]) => `<button data-f="${id}" class="px-3 py-1.5 rounded-lg ${id === activeFilter ? 'bg-indigo-600 text-white' : 'bg-white border'}">${label}</button>`)
+    .join('');
+  el.querySelectorAll('button').forEach((b) => (b.onclick = () => { activeFilter = b.dataset.f; render(); }));
+}
+
+function appCard(a) {
+  return `
+  <details class="bg-white border rounded-2xl p-4 text-sm" data-id="${a.id}">
+    <summary class="cursor-pointer list-none space-y-1">
+      <div class="flex items-center gap-2 flex-wrap">
+        ${badge(PRIORITY_LABEL[a.priority] || a.priority, PRIORITY_CLASS[a.priority] || '')}
+        <span class="font-semibold">${esc(a.typeName)}</span>
+        ${badge(STATUS_LABEL[a.status], STATUS_CLASS[a.status])}
+        <span class="text-slate-400 ml-auto text-xs">${esc(a.reference)} · ${formatDate(a.createdAt)}</span>
+      </div>
+      <p>🤖 ${esc(a.summary)}</p>
+      <p class="text-xs text-slate-500">${esc(a.student?.name)} · ${esc(a.student?.studentNo)} · ${esc(a.student?.department)}</p>
+    </summary>
+    <div class="mt-3 space-y-3 border-t pt-3">
+      <div class="grid sm:grid-cols-2 gap-3">
+        <div class="bg-slate-50 rounded-lg p-3">
+          <div class="font-medium">Yapay zekâ ön kontrolü (${esc(a.article)})</div>
+          <p class="${a.eligible === false ? 'text-red-700' : 'text-emerald-700'}">${a.eligible === false ? '✗ Şartlar sağlanmıyor' : '✓ Şartlar sağlanıyor'}</p>
+          <p class="text-slate-600">${esc(a.eligibilityReason)}</p>
+        </div>
+        <div class="bg-slate-50 rounded-lg p-3">
+          <div class="font-medium">Önerilen karar</div>
+          <p class="${DECISION_CLASS[a.suggestedDecision] || ''}">${esc(DECISION_LABEL[a.suggestedDecision] || a.suggestedDecision)}</p>
+          <p class="text-slate-600">${esc(a.suggestedReason)}</p>
+          <p class="text-xs text-slate-500 mt-1">Karar mercii: ${esc(a.decidedBy)}</p>
+        </div>
+      </div>
+      ${a.requiredDocs?.length ? `<p><span class="font-medium">Beklenen ekler:</span> ${a.requiredDocs.map(esc).join(', ')}</p>` : ''}
+      <details><summary class="cursor-pointer text-indigo-600">Dilekçe metnini göster</summary>
+        <pre class="whitespace-pre-wrap font-serif bg-slate-50 rounded-lg p-3 mt-2">${esc(a.text)}</pre>
+      </details>
+      <label class="block font-medium">Öğrenciye yanıt
+        <textarea class="reply mt-1 w-full border rounded-lg p-2 font-normal" rows="4">${esc(a.staffReply || '')}</textarea>
+      </label>
+      <div class="flex gap-2 flex-wrap">
+        <button class="draftBtn px-3 py-2 rounded-lg border">🤖 Yanıt taslağı yaz</button>
+        <button class="act px-3 py-2 rounded-lg bg-emerald-600 text-white" data-s="APPROVED">Onayla</button>
+        <button class="act px-3 py-2 rounded-lg bg-amber-500 text-white" data-s="NEEDS_INFO">Eksik bilgi iste</button>
+        <button class="act px-3 py-2 rounded-lg bg-red-600 text-white" data-s="REJECTED">Reddet</button>
+      </div>
+    </div>
+  </details>`;
+}
+
+async function draftReply(app, decision, textarea) {
+  textarea.value = 'Taslak yazılıyor…';
+  const decisionText = { APPROVED: 'onaylandı', REJECTED: 'reddedildi', NEEDS_INFO: 'eksik bilgi/belge nedeniyle bekletiliyor' }[decision];
+  try {
+    const result = await Gemini.generateJson({
+      system: `Sen ${UNIVERSITY_NAME} öğrenci işleri personelinin yardımcısısın. Öğrenciye gönderilecek kısa, kibar ve resmî bir yanıt yaz.
+Başvurunun dayandığı yönetmelik maddesine atıf yap ve öğrencinin bir sonraki adımını açıkça söyle.
+Yönetmelik: ${REGULATION_TEXT}
+Takvim: ${ACADEMIC_CALENDAR}
+YALNIZCA {"reply": "metin"} döndür.`,
+      messages: [{ role: 'user', text: `Başvuru: ${JSON.stringify({ tür: app.typeName, özet: app.summary, madde: app.article, uygunluk: app.eligibilityReason, öneri: app.suggestedReason })}\nPersonelin kararı: ${decisionText}.` }],
+      mock: {
+        reply: decision === 'REJECTED'
+          ? `Sayın ${app.student?.name}, ${app.reference} numaralı "${app.typeName}" başvurunuz ${app.article} uyarınca değerlendirilmiş ve uygun görülmemiştir. Gerekçe: ${app.suggestedReason} Sorularınız için öğrenci işleri ile iletişime geçebilirsiniz.`
+          : decision === 'NEEDS_INFO'
+          ? `Sayın ${app.student?.name}, ${app.reference} numaralı başvurunuzun değerlendirilebilmesi için ${(app.requiredDocs || []).join(', ') || 'eksik belgelerinizi'} 3 iş günü içinde öğrenci işlerine iletmeniz gerekmektedir.`
+          : `Sayın ${app.student?.name}, ${app.reference} numaralı "${app.typeName}" başvurunuz ${app.article} uyarınca uygun bulunmuş ve ${app.decidedBy}'na iletilmiştir. Sonuç size ayrıca bildirilecektir.`,
+      },
+    });
+    textarea.value = result.reply;
+  } catch (err) {
+    textarea.value = '';
+    toast(err.message, 'error');
+  }
+}
+
+function bindCard(el, app) {
+  const textarea = el.querySelector('.reply');
+  const suggested = { APPROVE: 'APPROVED', REJECT: 'REJECTED', NEEDS_INFO: 'NEEDS_INFO' }[app.suggestedDecision] || 'APPROVED';
+  el.querySelector('.draftBtn').onclick = () => draftReply(app, suggested, textarea);
+  el.querySelectorAll('.act').forEach((btn) => {
+    btn.onclick = () => {
+      Store.updateApplication(app.id, { status: btn.dataset.s, staffReply: textarea.value.trim() });
+      toast(`${app.reference}: ${STATUS_LABEL[btn.dataset.s]}`);
+      render();
+    };
+  });
+}
+
+function render() {
+  const apps = Store.listApplications();
+  renderStats(apps);
+  renderFilters();
+  const shown = apps
+    .filter((a) => activeFilter === 'ALL' || a.status === activeFilter)
+    .sort((x, y) => (PRIORITY_ORDER[x.priority] ?? 3) - (PRIORITY_ORDER[y.priority] ?? 3));
+  const list = document.getElementById('list');
+  if (!shown.length) {
+    list.innerHTML = '<p class="text-sm text-slate-500">Bu filtrede başvuru yok. Öğrenci ekranından başvuru gönderebilir ya da örnek başvuruları yükleyebilirsin.</p>';
+    return;
+  }
+  list.innerHTML = shown.map(appCard).join('');
+  list.querySelectorAll('[data-id]').forEach((el) => bindCard(el, shown.find((a) => a.id === el.dataset.id)));
+}
+
+document.getElementById('loadSamples').onclick = () => {
+  SAMPLE_APPLICATIONS.forEach((a) => Store.addApplication(a));
+  toast('Örnek başvurular eklendi');
+  render();
+};
+
+render();

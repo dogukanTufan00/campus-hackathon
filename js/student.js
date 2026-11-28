@@ -1,0 +1,238 @@
+// Student assistant: answers questions from the regulation and prepares petitions.
+
+renderHeader('student');
+
+const conversation = []; // [{role, text}] sent to Gemini on every turn
+const messagesEl = document.getElementById('messages');
+const inputEl = document.getElementById('chatInput');
+
+// ---------- Profile ----------
+function loadProfile() {
+  const p = Store.getProfile();
+  document.getElementById('pName').value = p.name;
+  document.getElementById('pNo').value = p.studentNo;
+  document.getElementById('pDept').value = p.department;
+  document.getElementById('profileSummary').textContent = p.name ? `— ${p.name}, ${p.studentNo}, ${p.department}` : '(doldurulmadı)';
+  if (!p.name) document.getElementById('profileBox').open = true;
+}
+document.getElementById('saveProfile').onclick = () => {
+  Store.saveProfile({
+    name: document.getElementById('pName').value.trim(),
+    studentNo: document.getElementById('pNo').value.trim(),
+    department: document.getElementById('pDept').value.trim(),
+  });
+  loadProfile();
+  document.getElementById('profileBox').open = false;
+  toast('Bilgiler kaydedildi');
+};
+
+// ---------- Tabs ----------
+function showTab(name) {
+  document.getElementById('chatTab').classList.toggle('hidden', name !== 'chat');
+  document.getElementById('mineTab').classList.toggle('hidden', name !== 'mine');
+  document.querySelectorAll('.tab').forEach((b) => {
+    const on = b.dataset.tab === name;
+    b.className = `tab px-3 py-1.5 rounded-lg ${on ? 'bg-indigo-600 text-white' : 'bg-white border'}`;
+  });
+  if (name === 'mine') renderMyApplications();
+}
+document.querySelectorAll('.tab').forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
+
+// ---------- AI prompt ----------
+function buildSystemPrompt() {
+  const p = Store.getProfile();
+  return `Sen ${UNIVERSITY_NAME} öğrenci işlerinin yapay zekâ asistanısın. Öğrencilere Türkçe, kısa ve net yardım edersin.
+Bugünün tarihi: ${todayText()}.
+Öğrenci: ${p.name || 'belirtilmedi'}, No: ${p.studentNo || 'belirtilmedi'}, Bölüm: ${p.department || 'belirtilmedi'}.
+
+BİLGİ KAYNAĞIN (yalnızca bunu kullan, madde uydurma):
+${REGULATION_TEXT}
+${ACADEMIC_CALENDAR}
+
+DİLEKÇE TÜRLERİ (JSON): ${JSON.stringify(PETITION_TYPES)}
+
+KURALLAR:
+1. Bir soruya cevap verirken dayandığın madde numarasını "citations" alanına yaz. Bilgi kaynağında yoksa bunu açıkça söyle ve öğrenci işlerine yönlendir.
+2. Öğrenci dilekçe gerektiren bir durum anlatırsa uygun dilekçe türünü seç. Dilekçe için gerekli bilgiler (ör. ders adı, sınav tarihi, mazeret tarihleri, gerekçe) eksikse intent="COLLECTING" yap ve eksikleri tek mesajda sor.
+3. Bilgiler tamamsa intent="PETITION_READY" yap. Süre ve şartları bugünün tarihine ve takvime göre kontrol et; iş günü hesabında hafta sonunu ve resmî tatilleri sayma. eligible alanına true/false yaz ve gerekçesini eligibilityReason'a yaz.
+4. Şartlar sağlanmıyorsa bunu dürüstçe söyle ama öğrenci isterse dilekçeyi yine hazırla.
+5. Dilekçe metni resmî Türk dilekçe formatında olsun: üstte ilgili makam ("... BÖLÜM BAŞKANLIĞINA" veya "... DEKANLIĞINA"), gövde, "Gereğinin yapılmasını arz ederim.", tarih, ad soyad, öğrenci no, bölüm, imza yeri ve "Ekler:" listesi.
+6. priority: süre kısıtı yakın veya sınavla ilgiliyse HIGH, normal işlemse MEDIUM, bilgi/belge talebiyse LOW.
+7. suggestedDecision personel için öneridir: şartlar sağlanıyor ve belge tamamsa APPROVE, şart sağlanmıyorsa REJECT, belge eksikse NEEDS_INFO.
+
+YALNIZCA şu JSON'u döndür:
+{"reply": "öğrenciye mesajın", "citations": ["Madde 20"], "intent": "ANSWER | COLLECTING | PETITION_READY",
+ "petition": null veya {"typeId": "", "typeName": "", "article": "", "eligible": true, "eligibilityReason": "", "requiredDocs": [], "summary": "personel için tek cümle özet", "priority": "HIGH|MEDIUM|LOW", "decidedBy": "", "suggestedDecision": "APPROVE|REJECT|NEEDS_INFO", "suggestedReason": "", "text": "dilekçe metni"}}`;
+}
+
+// Demo-mode answers so the app works without an API key or internet.
+function mockReply(userText) {
+  const t = userText.toLocaleLowerCase('tr');
+  const p = Store.getProfile();
+  if (/(hasta|rapor|mazeret|vize|giremedim)/.test(t)) {
+    return {
+      reply: 'Geçmiş olsun. Bu durum Madde 20 kapsamında mazeret sınavı başvurusudur. Rapor bitiminden itibaren 5 iş günü içindesin, başvurun süresinde görünüyor. Dilekçeni hazırladım; sağlık raporunu eklemeyi unutma.',
+      citations: ['Madde 20'],
+      intent: 'PETITION_READY',
+      petition: {
+        typeId: 'MAKEUP_EXAM',
+        typeName: 'Mazeret sınavı başvurusu',
+        article: 'Madde 20',
+        eligible: true,
+        eligibilityReason: 'Rapor 26 Kasım 2026\'da bitti; 5 iş günlük süre 3 Aralık 2026\'da doluyor.',
+        requiredDocs: ['Sağlık raporu'],
+        summary: 'Sağlık raporu nedeniyle Veri Yapıları vizesine giremeyen öğrenci mazeret sınavı talep ediyor.',
+        priority: 'HIGH',
+        decidedBy: 'Fakülte Yönetim Kurulu',
+        suggestedDecision: 'APPROVE',
+        suggestedReason: 'Başvuru süresinde ve rapor ekli; Madde 20 şartları sağlanıyor.',
+        text: `${UNIVERSITY_NAME.toLocaleUpperCase('tr')}\n${(p.department || 'BİLGİSAYAR MÜHENDİSLİĞİ').toLocaleUpperCase('tr')} BÖLÜM BAŞKANLIĞINA\n\nBölümünüz ${p.studentNo || '...'} numaralı öğrencisiyim. 24-26 Kasım 2026 tarihleri arasında aldığım sağlık raporu nedeniyle 25 Kasım 2026 tarihinde yapılan Veri Yapıları dersinin ara sınavına giremedim. Yönetmeliğin 20. maddesi uyarınca mazeret sınavına alınmam hususunda;\n\nGereğinin yapılmasını arz ederim.\n\n${new Date().toLocaleDateString('tr-TR')}\n\nAd Soyad: ${p.name || '...'}\nÖğrenci No: ${p.studentNo || '...'}\nBölüm: ${p.department || '...'}\nİmza:\n\nEkler:\n1. Sağlık raporu (1 sayfa)`,
+      },
+    };
+  }
+  if (/(dondur)/.test(t)) {
+    return {
+      reply: 'Kayıt dondurma Madde 30\'a göre en fazla iki yarıyıl yapılabilir. Güz dönemi son başvuru tarihi 23 Ekim 2026 idi; ancak ani hastalık gibi sonradan doğan durumlarda dönem içinde de başvurabilirsin. Gerekçen nedir (sağlık, askerlik, ailevi, ekonomik)? Belgen var mı?',
+      citations: ['Madde 30'],
+      intent: 'COLLECTING',
+      petition: null,
+    };
+  }
+  return {
+    reply: 'Teorik derslerin en az %70\'ine, uygulamalı derslerin en az %80\'ine devam etmen gerekiyor. Örneğin 14 haftalık teorik bir derste en fazla 4 hafta devamsızlık yapabilirsin. Devam şartını sağlamazsan final ve bütünlemeye giremezsin. Sağlık raporu devamsızlığı silmez.',
+    citations: ['Madde 15'],
+    intent: 'ANSWER',
+    petition: null,
+  };
+}
+
+// ---------- Chat rendering ----------
+function addBubble(role, html) {
+  const wrap = document.createElement('div');
+  wrap.className = role === 'user' ? 'flex justify-end' : 'flex justify-start';
+  wrap.innerHTML = `<div class="max-w-[90%] rounded-2xl px-4 py-3 text-sm ${
+    role === 'user' ? 'bg-indigo-600 text-white' : 'bg-white border'
+  }">${html}</div>`;
+  messagesEl.appendChild(wrap);
+  wrap.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  return wrap;
+}
+
+function renderAssistant(result) {
+  const cites = (result.citations || []).map((c) => badge(c, 'bg-indigo-50 text-indigo-700')).join(' ');
+  const bubble = addBubble('assistant', `<p class="whitespace-pre-wrap">${esc(result.reply)}</p>${cites ? `<div class="mt-2 flex gap-1 flex-wrap">📖 ${cites}</div>` : ''}`);
+  if (result.intent === 'PETITION_READY' && result.petition) renderPetitionCard(result.petition, bubble);
+}
+
+function renderPetitionCard(petition, afterEl) {
+  const card = document.createElement('div');
+  card.className = 'bg-white border-2 border-indigo-200 rounded-2xl p-4 space-y-3 text-sm';
+  const eligibleBadge =
+    petition.eligible === false
+      ? badge('Şartlar sağlanmıyor', 'bg-red-100 text-red-700')
+      : badge('Ön kontrol: uygun', 'bg-emerald-100 text-emerald-700');
+  card.innerHTML = `
+    <div class="flex items-center gap-2 flex-wrap">
+      <span class="font-semibold">📝 ${esc(petition.typeName)}</span>
+      ${badge(petition.article, 'bg-indigo-50 text-indigo-700')} ${eligibleBadge}
+    </div>
+    <p class="text-slate-600">${esc(petition.eligibilityReason)}</p>
+    ${
+      petition.requiredDocs?.length
+        ? `<div><span class="font-medium">Eklemen gereken belgeler:</span><ul class="list-disc ml-5">${petition.requiredDocs.map((d) => `<li>${esc(d)}</li>`).join('')}</ul></div>`
+        : ''
+    }
+    <p class="text-slate-500">Karar mercii: ${esc(petition.decidedBy)}</p>
+    <textarea class="petitionText w-full border rounded-lg p-3 font-serif text-sm" rows="12">${esc(petition.text)}</textarea>
+    <div class="flex gap-2 flex-wrap">
+      <button class="submitBtn px-4 py-2 rounded-lg bg-indigo-600 text-white font-medium">Başvuruyu gönder</button>
+      <button class="printBtn px-4 py-2 rounded-lg border">Yazdır / PDF</button>
+    </div>`;
+  afterEl.after(card);
+
+  card.querySelector('.printBtn').onclick = () => printText(petition.typeName, card.querySelector('.petitionText').value);
+  card.querySelector('.submitBtn').onclick = (e) => {
+    const profile = Store.getProfile();
+    const app = Store.addApplication({
+      student: profile,
+      ...petition,
+      text: card.querySelector('.petitionText').value,
+      conversation: conversation.map((m) => (m.role === 'user' ? m.text : JSON.parse(m.text).reply)),
+    });
+    e.target.disabled = true;
+    e.target.textContent = `Gönderildi: ${app.reference}`;
+    e.target.className = 'px-4 py-2 rounded-lg bg-emerald-600 text-white font-medium';
+    toast(`Başvurun alındı. Takip no: ${app.reference}`);
+  };
+}
+
+async function send(text) {
+  if (!text.trim()) return;
+  addBubble('user', esc(text));
+  conversation.push({ role: 'user', text });
+  inputEl.value = '';
+  document.getElementById('suggestions').innerHTML = '';
+  const thinking = addBubble('assistant', '<span class="animate-pulse text-slate-500">Yönetmelik inceleniyor…</span>');
+  try {
+    const result = await Gemini.generateJson({
+      system: buildSystemPrompt(),
+      messages: conversation,
+      mock: () => mockReply(text),
+    });
+    thinking.remove();
+    conversation.push({ role: 'assistant', text: JSON.stringify(result) });
+    renderAssistant(result);
+  } catch (err) {
+    thinking.remove();
+    conversation.pop();
+    addBubble('assistant', `<span class="text-red-600">Bir hata oluştu: ${esc(err.message)}</span>`);
+  }
+}
+
+document.getElementById('chatForm').onsubmit = (e) => {
+  e.preventDefault();
+  send(inputEl.value);
+};
+
+function renderSuggestions() {
+  const items = [
+    'Devamsızlık sınırı kaç hafta?',
+    'Hastaydım, raporluyken vizeye giremedim. Ne yapmalıyım?',
+    'Kayıt dondurmak istiyorum',
+    'Final notuma itiraz etmek istiyorum',
+  ];
+  const box = document.getElementById('suggestions');
+  box.innerHTML = items.map((s) => `<button class="text-xs px-3 py-1.5 rounded-full bg-white border hover:border-indigo-400">${esc(s)}</button>`).join('');
+  box.querySelectorAll('button').forEach((b) => (b.onclick = () => send(b.textContent)));
+}
+
+// ---------- My applications ----------
+function renderMyApplications() {
+  const profile = Store.getProfile();
+  const apps = Store.listApplications().filter((a) => !profile.studentNo || a.student?.studentNo === profile.studentNo);
+  const el = document.getElementById('mineTab');
+  if (!apps.length) {
+    el.innerHTML = '<p class="text-sm text-slate-500">Henüz başvurun yok. Asistan sekmesinden başvuru oluşturabilirsin.</p>';
+    return;
+  }
+  el.innerHTML = apps
+    .map(
+      (a) => `
+    <div class="bg-white border rounded-2xl p-4 text-sm space-y-1">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="font-semibold">${esc(a.typeName)}</span>
+        ${badge(STATUS_LABEL[a.status], STATUS_CLASS[a.status])}
+        <span class="text-slate-400 ml-auto">${esc(a.reference)} · ${formatDate(a.createdAt)}</span>
+      </div>
+      <p class="text-slate-600">${esc(a.summary)}</p>
+      ${a.staffReply ? `<div class="mt-2 bg-slate-50 rounded-lg p-3 whitespace-pre-wrap"><span class="font-medium">Öğrenci işlerinin yanıtı:</span>\n${esc(a.staffReply)}</div>` : ''}
+    </div>`
+    )
+    .join('');
+}
+
+// ---------- Start ----------
+loadProfile();
+showTab('chat');
+addBubble('assistant', `Merhaba! Ben ${esc(UNIVERSITY_NAME)} öğrenci işleri asistanıyım. Yönetmelikle ilgili sorularını cevaplayabilir, durumunu anlatırsan süreni kontrol edip dilekçeni hazırlayabilirim.`);
+renderSuggestions();

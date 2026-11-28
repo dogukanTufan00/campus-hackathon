@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rektörlük Evrak — KampüsAsist</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+  <main class="max-w-5xl mx-auto px-4 py-4 space-y-4">
+    <div class="flex gap-2 text-sm">
+      <button data-tab="incoming" class="tab px-3 py-1.5 rounded-lg">📥 Gelen evrak</button>
+      <button data-tab="letter" class="tab px-3 py-1.5 rounded-lg">✍️ Resmî yazı oluştur</button>
+      <button data-tab="registry" class="tab px-3 py-1.5 rounded-lg">🗃️ Evrak kaydı</button>
+    </div>
+
+    <section id="incomingTab" class="space-y-3">
+      <div class="bg-white border rounded-2xl p-4 space-y-2 text-sm">
+        <div class="flex gap-2 flex-wrap items-center">
+          <h2 class="font-semibold">Gelen evrakı işle</h2>
+          <select id="sampleSelect" class="ml-auto border rounded-lg px-2 py-1.5 text-xs">
+            <option value="">Örnek evrak seç…</option>
+          </select>
+        </div>
+        <input id="docSender" class="w-full border rounded-lg px-3 py-2" placeholder="Gönderen kurum/birim">
+        <input id="docSubject" class="w-full border rounded-lg px-3 py-2" placeholder="Konu">
+        <textarea id="docBody" class="w-full border rounded-lg px-3 py-2" rows="6" placeholder="Evrak metnini yapıştır"></textarea>
+        <button id="analyzeBtn" class="px-4 py-2 rounded-lg bg-indigo-600 text-white font-medium">🤖 Yapay zekâ ile işle</button>
+      </div>
+      <div id="analysis"></div>
+    </section>
+
+    <section id="letterTab" class="space-y-3 hidden">
+      <div class="bg-white border rounded-2xl p-4 space-y-2 text-sm">
+        <h2 class="font-semibold">Notlardan resmî yazı</h2>
+        <p class="text-slate-500">Kime yazılacağını ve ne söylemek istediğini madde madde yaz; yapay zekâ Resmî Yazışma kurallarına uygun taslak hazırlasın.</p>
+        <input id="letterTo" class="w-full border rounded-lg px-3 py-2" placeholder="Muhatap (ör. Mühendislik Fakültesi Dekanlığına)">
+        <textarea id="letterNotes" class="w-full border rounded-lg px-3 py-2" rows="5" placeholder="- final haftasında kütüphane 24 saat açık olacak&#10;- güvenlik personeli artırılacak&#10;- öğrencilere duyurulsun"></textarea>
+        <button id="letterBtn" class="px-4 py-2 rounded-lg bg-indigo-600 text-white font-medium">🤖 Taslak yaz</button>
+      </div>
+      <div id="letterResult"></div>
+    </section>
+
+    <section id="registryTab" class="space-y-3 hidden"></section>
+  </main>
+
+  <script src="js/common.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/gemini.js"></script>
+  <script src="data/regulations.js"></script>
+  <script src="data/samples.js"></script>
+  <script src="js/rectorate.js"></script>
+</body>
+</html>

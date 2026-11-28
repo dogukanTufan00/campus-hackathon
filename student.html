@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Öğrenci Asistanı — KampüsAsist</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+  <main class="max-w-3xl mx-auto px-4 py-4 space-y-4">
+    <details id="profileBox" class="bg-white rounded-2xl border p-4">
+      <summary class="cursor-pointer text-sm font-medium">👤 Öğrenci bilgilerim <span id="profileSummary" class="text-slate-500 font-normal"></span></summary>
+      <div class="grid sm:grid-cols-3 gap-2 mt-3">
+        <input id="pName" class="border rounded-lg px-3 py-2 text-sm" placeholder="Ad Soyad">
+        <input id="pNo" class="border rounded-lg px-3 py-2 text-sm" placeholder="Öğrenci No">
+        <input id="pDept" class="border rounded-lg px-3 py-2 text-sm" placeholder="Bölüm">
+      </div>
+      <button id="saveProfile" class="mt-2 text-sm px-3 py-1.5 rounded-lg bg-slate-900 text-white">Kaydet</button>
+    </details>
+
+    <div class="flex gap-2 text-sm">
+      <button data-tab="chat" class="tab px-3 py-1.5 rounded-lg">💬 Asistan</button>
+      <button data-tab="mine" class="tab px-3 py-1.5 rounded-lg">📄 Başvurularım</button>
+    </div>
+
+    <section id="chatTab" class="space-y-3">
+      <div id="messages" class="space-y-3"></div>
+      <div id="suggestions" class="flex flex-wrap gap-2"></div>
+      <form id="chatForm" class="sticky bottom-0 bg-slate-50 py-2 flex gap-2">
+        <input id="chatInput" class="flex-1 border rounded-xl px-4 py-3" placeholder="Sorunu ya da durumunu yaz..." autocomplete="off">
+        <button class="px-4 rounded-xl bg-indigo-600 text-white font-medium">Gönder</button>
+      </form>
+    </section>
+
+    <section id="mineTab" class="space-y-3 hidden"></section>
+  </main>
+
+  <script src="js/common.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/gemini.js"></script>
+  <script src="data/regulations.js"></script>
+  <script src="js/student.js"></script>
+</body>
+</html>

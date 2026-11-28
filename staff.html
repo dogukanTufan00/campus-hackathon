@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Öğrenci İşleri Paneli — KampüsAsist</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+  <main class="max-w-5xl mx-auto px-4 py-4 space-y-4">
+    <div class="flex items-center gap-2 flex-wrap">
+      <h1 class="text-xl font-bold">Başvuru Kutusu</h1>
+      <button id="loadSamples" class="ml-auto text-xs px-3 py-1.5 rounded-lg border bg-white">Örnek başvuruları yükle</button>
+    </div>
+    <section id="stats" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></section>
+    <div id="filters" class="flex gap-2 flex-wrap text-sm"></div>
+    <section id="list" class="space-y-3"></section>
+  </main>
+
+  <script src="js/common.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/gemini.js"></script>
+  <script src="data/regulations.js"></script>
+  <script src="data/samples.js"></script>
+  <script src="js/staff.js"></script>
+</body>
+</html>

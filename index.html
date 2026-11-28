@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KampüsAsist — Yapay zekâ destekli öğrenci işleri</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+  <main class="max-w-5xl mx-auto px-4 py-8 space-y-8">
+    <section class="text-center space-y-3">
+      <h1 class="text-3xl font-bold">Bürokrasiyi yapay zekâ yapsın, kararı insan versin.</h1>
+      <p class="text-slate-600 max-w-2xl mx-auto">Öğrenciler sorularına yönetmelik maddesiyle cevap alır ve dilekçesini doğru yazar. Öğrenci işleri ve rektörlük memurları başvuruları ve evrakları özetlenmiş, sınıflandırılmış ve taslağı hazırlanmış olarak önünde bulur.</p>
+    </section>
+
+    <section class="grid gap-4 sm:grid-cols-3">
+      <a href="student.html" class="block bg-white rounded-2xl p-5 shadow-sm border hover:border-indigo-400">
+        <div class="text-3xl">🧑‍🎓</div>
+        <h2 class="font-semibold mt-2">Öğrenci</h2>
+        <p class="text-sm text-slate-600 mt-1">Sorunu anlat; yapay zekâ yönetmelikten cevaplasın, süreni kontrol etsin, dilekçeni yazsın.</p>
+      </a>
+      <a href="staff.html" class="block bg-white rounded-2xl p-5 shadow-sm border hover:border-indigo-400">
+        <div class="text-3xl">🗂️</div>
+        <h2 class="font-semibold mt-2">Öğrenci İşleri</h2>
+        <p class="text-sm text-slate-600 mt-1">Başvurular özet, öncelik ve önerilen kararla gelsin; sen onayla.</p>
+      </a>
+      <a href="rectorate.html" class="block bg-white rounded-2xl p-5 shadow-sm border hover:border-indigo-400">
+        <div class="text-3xl">🏛️</div>
+        <h2 class="font-semibold mt-2">Rektörlük</h2>
+        <p class="text-sm text-slate-600 mt-1">Gelen evrakı özetle, doğru birime havale et, resmî cevap yazısını hazırla.</p>
+      </a>
+    </section>
+
+    <p class="text-xs text-center text-slate-500">Demo amaçlıdır. Yönetmelik ve takvim örnek metinlerdir.</p>
+  </main>
+
+  <script src="js/common.js"></script>
+  <script src="js/store.js"></script>
+  <script>renderHeader('home');</script>
+</body>
+</html>
