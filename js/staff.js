@@ -43,7 +43,7 @@ function appCard(a) {
         <span class="text-slate-400 ml-auto text-xs">${esc(a.reference)} · ${formatDate(a.createdAt)}</span>
       </div>
       <p>🤖 ${esc(a.summary)}</p>
-      <p class="text-xs text-slate-500">${esc(a.student?.name)} · ${esc(a.student?.studentNo)} · ${esc(a.student?.department)}</p>
+      <p class="text-xs text-slate-500">${esc(a.student?.name)} · ${esc(a.student?.studentNo)} · ${esc(a.student?.department)} · <span class="text-indigo-600 font-medium">İncele ▾</span></p>
     </summary>
     <div class="mt-3 space-y-3 border-t pt-3">
       <div class="grid sm:grid-cols-2 gap-3">
@@ -133,8 +133,10 @@ function bindCard(el, app) {
       // The AI draft follows the suggested decision; if the clerk decides differently, the text must match.
       const draftFor = textarea.dataset.draftFor;
       if (draftFor && draftFor !== btn.dataset.s) {
-        if (confirm(`Taslak "${STATUS_LABEL[draftFor]}" kararına göre yazıldı ama sen "${STATUS_LABEL[btn.dataset.s]}" seçtin. Taslağı bu karara göre yeniden yazayım mı?`)) {
+        if (confirm(`Taslak "${STATUS_LABEL[draftFor]}" kararına göre yazıldı ama sen "${STATUS_LABEL[btn.dataset.s]}" seçtin.\n\nTamam: taslağı bu karara göre yeniden yaz.\nİptal: metni olduğu gibi bırak (düzenleyip tekrar basabilirsin).`)) {
           draftReply(app, btn.dataset.s, textarea, el);
+        } else {
+          delete textarea.dataset.draftFor; // the clerk owns the text now; next click saves it
         }
         return;
       }

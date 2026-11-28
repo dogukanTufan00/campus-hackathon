@@ -42,7 +42,7 @@ const Gemini = (() => {
     const cached = JSON.parse(sessionStorage.getItem(MODELS_CACHE_KEY) || 'null');
     if (cached?.length) return cached;
 
-    const response = await fetch(`${BASE}?pageSize=200`, { headers: { 'x-goog-api-key': key } });
+    const response = await fetch(`${BASE}?pageSize=200`, { headers: { 'x-goog-api-key': key }, signal: AbortSignal.timeout(10000) });
     if (!response.ok) {
       const detail = await response.text();
       if (/API key not valid|API_KEY_INVALID/i.test(detail)) throw new Error('API anahtarı geçersiz. Ayarlar\'dan kontrol et.');
@@ -161,7 +161,13 @@ const Gemini = (() => {
     }
 
     const problems = [];
+    const startedAt = Date.now();
     for (const model of await modelOrder(key)) {
+      // Overall limit: never keep the user waiting more than ~60 s across all fallback models.
+      if (Date.now() - startedAt > 60000) {
+        problems.push('toplam süre aşıldı');
+        break;
+      }
       const state = { thinking: thinkingConfigFor(model) };
       const contents = toContents(messages);
       if (images.length) {
@@ -210,7 +216,13 @@ const Gemini = (() => {
     if (!key) throw new Error('generateWithTools needs an API key; use the mock path in demo mode.');
 
     const problems = [];
+    const startedAt = Date.now();
     for (const model of await modelOrder(key)) {
+      // Overall limit: never keep the user waiting more than ~60 s across all fallback models.
+      if (Date.now() - startedAt > 60000) {
+        problems.push('toplam süre aşıldı');
+        break;
+      }
       const state = { thinking: thinkingConfigFor(model, fast) };
       const contents = toContents(messages);
       // Note: JSON mode (responseMimeType) is not combined with tools, so the prompt asks for JSON.

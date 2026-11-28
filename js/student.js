@@ -15,7 +15,21 @@ function loadProfile() {
   document.getElementById('profileSummary').textContent = p.name ? `— ${p.name}, ${p.studentNo}, ${p.department}` : '(doldurulmadı)';
   if (!p.name) document.getElementById('profileBox').open = true;
 }
+// Opens the profile box, scrolls to it and puts the cursor in the first empty field.
+function askForProfile(message) {
+  toast(message, 'error');
+  const box = document.getElementById('profileBox');
+  box.open = true;
+  box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const empty = ['pName', 'pNo', 'pDept'].map((id) => document.getElementById(id)).find((el) => !el.value.trim());
+  (empty || document.getElementById('pName')).focus({ preventScroll: true });
+}
+
 document.getElementById('saveProfile').onclick = () => {
+  if (!document.getElementById('pName').value.trim() || !document.getElementById('pNo').value.trim()) {
+    askForProfile('Ad Soyad ve Öğrenci No zorunlu.');
+    return;
+  }
   Store.saveProfile({
     name: document.getElementById('pName').value.trim(),
     studentNo: document.getElementById('pNo').value.trim(),
@@ -117,22 +131,25 @@ TEKRAR: ${langRule}`;
 function mockReply(userText) {
   const t = userText.toLocaleLowerCase('tr');
   const p = Store.getProfile();
-  const english = /(sick|missed|midterm|medical|exam|what should)/.test(t);
-  // Demo mode also looks at the conversation: an answer to the freeze question continues the freeze flow.
+  const english = currentLanguage === 'en'; // language was already detected in send()
+  // Demo mode also looks at the conversation: an answer to a follow-up question continues that flow.
   const previous = conversation.filter((m) => m.role === 'assistant').slice(-1)[0];
   const prev = previous ? JSON.parse(previous.text) : null;
+  const askedAbout = (article) => prev?.intent === 'COLLECTING' && (prev.citations || []).includes(article);
   // A new question (contains "?") or another topic is not treated as the answer to the freeze question.
-  const otherTopic = /(\?|itiraz|notuma|bütünleme|devams|yemekhane|muafiyet|mezun)/.test(t);
-  const freezeFollowUp = prev?.intent === 'COLLECTING' && (prev.citations || []).includes('Madde 30') && !otherTopic;
+  const otherTopic = /(\?|itiraz|notuma|bütünleme|devams|yemekhane|muafiyet|mezun|sınav|vize|giremedim)/.test(t);
+  const freezeFollowUp = askedAbout('Madde 30') && !otherTopic;
+  const appealFollowUp = askedAbout('Madde 23') && !/(\?|dondur|hasta|rapor)/.test(t);
   // Topic words win over "hasta/rapor": "Annem hasta, kayıt dondurmak istiyorum" is a freeze request.
-  const notMakeup = /(dondur|itiraz|notuma|appeal|grade|freeze)/.test(t);
+  const notMakeup = appealFollowUp || /(dondur|itiraz|notuma|appeal|grade|freeze|puan|toplan|yanlış)/.test(t);
+  const makeupWords = /(hasta|rapor|mazeret|vize|giremedim|sick|missed|midterm|medical)/.test(t);
   // Demo mode: take the course name from the student's own words if they gave one ("my Data Structures midterm",
   // "Veri Yapıları vizesine"); otherwise leave a blank for the student to fill in.
   const courseMatch =
     userText.match(/my ([A-Za-z][A-Za-z ]+?) (?:midterm|exam)/i) ||
     userText.match(/([A-ZÇĞİÖŞÜ][a-zçğıöşü]+(?: [A-ZÇĞİÖŞÜ][a-zçğıöşü]+)*) (?:vizesine|dersinin|dersi|sınavına)/);
   const course = courseMatch ? courseMatch[1].trim() : '';
-  if (!freezeFollowUp && !notMakeup && (english || /(hasta|rapor|mazeret|vize|giremedim)/.test(t))) {
+  if (!freezeFollowUp && !notMakeup && makeupWords) {
     return {
       reply: english
         ? 'Get well soon. This is a make-up exam application under Article 20. You must apply within 5 business days after your medical report ends; your deadline is 3 December 2026, so you are on time. I prepared your petition in Turkish (official language) with an English translation below. Do not forget to attach your medical report.'
@@ -179,10 +196,34 @@ function mockReply(userText) {
       },
     };
   }
+  // Answer to "which course / which exam?" → prepare the grade appeal petition with the student's own words.
+  if (appealFollowUp) {
+    return {
+      reply: english
+        ? 'Thank you. I prepared your grade appeal under Article 23. It will be reviewed for a material error and you will be informed within 10 business days.'
+        : 'Teşekkürler. Madde 23 kapsamında itiraz dilekçeni hazırladım. İtirazın maddi hata açısından incelenecek ve sonuç 10 iş günü içinde bildirilecek.',
+      language: english ? 'en' : 'tr',
+      citations: ['Madde 23'],
+      _tools: ['🔎 Yönetmelikte arandı: "sınav sonucu itiraz" → Madde 23'],
+      intent: 'PETITION_READY',
+      petition: {
+        typeId: 'GRADE_APPEAL', typeName: 'Sınav sonucuna itiraz', article: 'Madde 23', eligible: true,
+        eligibilityReason: 'Sonuçların ilanından itibaren 5 iş günü içinde yapılan maddi hata itirazı.',
+        requiredDocs: [],
+        summary: `Öğrenci sınav sonucuna maddi hata itirazında bulunuyor: ${userText.slice(0, 120)}`,
+        priority: 'MEDIUM', decidedBy: 'Bölüm Başkanlığı', suggestedDecision: 'APPROVE',
+        suggestedReason: 'Süresinde yapılmış maddi hata itirazı; öğretim elemanına iletilmeli.',
+        text: `${UNIVERSITY_NAME.toLocaleUpperCase('tr')}\n${(p.department || '...').toLocaleUpperCase('tr')} BÖLÜM BAŞKANLIĞINA\n\nBölümünüz ${p.studentNo || '...'} numaralı öğrencisiyim. ${userText.trim().replace(/\.?$/, '.')} Yönetmeliğin 23. maddesi uyarınca sınav kâğıdımın maddi hata yönünden yeniden incelenmesi hususunda;\n\nGereğinin yapılmasını arz ederim.\n\n${new Date().toLocaleDateString('tr-TR')}\n\nAd Soyad: ${p.name || '...'}\nÖğrenci No: ${p.studentNo || '...'}\nBölüm: ${p.department || '...'}\nİmza:`,
+        textTranslation: english ? `To the Head of Department: ${userText.trim()} Under Article 23, I request that my exam paper be re-examined for a material error.` : null,
+      },
+    };
+  }
   if (/(itiraz|notuma|appeal|grade)/.test(t)) {
     return {
-      reply: 'Sınav sonucuna itiraz Madde 23\'e göre yapılır: sonuçların ilanından itibaren 5 iş günü içinde bölüm başkanlığına dilekçe verirsin; itiraz maddi hata (ör. puanın toplanmaması) için incelenir ve sonuç 10 iş günü içinde bildirilir. Final notları 19 Ocak 2027\'de ilan edilecek; bu durumda son itiraz günün 26 Ocak 2027. Hangi ders ve hangi sınav için itiraz etmek istiyorsun?',
-      language: 'tr',
+      reply: english
+        ? 'Grade appeals follow Article 23: you submit a petition to the head of department within 5 business days after results are announced; it is reviewed for material errors (e.g. points not added) and you get an answer within 10 business days. Final grades are announced on 19 January 2027, so your last day would be 26 January 2027. Which course and which exam do you want to appeal?'
+        : 'Sınav sonucuna itiraz Madde 23\'e göre yapılır: sonuçların ilanından itibaren 5 iş günü içinde bölüm başkanlığına dilekçe verirsin; itiraz maddi hata (ör. puanın toplanmaması) için incelenir ve sonuç 10 iş günü içinde bildirilir. Final notları 19 Ocak 2027\'de ilan edilecek; bu durumda son itiraz günün 26 Ocak 2027. Hangi ders ve hangi sınav için itiraz etmek istiyorsun?',
+      language: english ? 'en' : 'tr',
       citations: ['Madde 23'],
       _tools: ['🔎 Yönetmelikte arandı: "sınav sonucu itiraz" → Madde 23', '📅 Akademik takvime bakıldı', '🧮 2027-01-19 + 5 iş günü = 2027-01-26'],
       intent: 'COLLECTING',
@@ -202,8 +243,10 @@ function mockReply(userText) {
   const hit = RegulationTools.handlers.search_regulation({ query: userText });
   if (!hit.found) {
     return {
-      reply: 'Bu konu yönetmelikte yer almıyor, o yüzden kesin bilgi veremem. Öğrenci işleri (ya da ilgili birim, ör. yemekhane için SKS) ile iletişime geçmeni öneririm. Yönetmelikle ilgili bir sorun olursa yardımcı olurum.',
-      language: 'tr',
+      reply: english
+        ? 'This topic is not covered by the regulation, so I cannot give a definite answer. Please contact student affairs (or the relevant unit). I am happy to help with regulation-related questions.'
+        : 'Bu konu yönetmelikte yer almıyor, o yüzden kesin bilgi veremem. Öğrenci işleri (ya da ilgili birim, ör. yemekhane için SKS) ile iletişime geçmeni öneririm. Yönetmelikle ilgili bir sorun olursa yardımcı olurum.',
+      language: english ? 'en' : 'tr',
       citations: [],
       _tools: [`🔎 Yönetmelikte arandı: "${userText.slice(0, 30)}" → sonuç yok`],
       intent: 'ANSWER',
@@ -306,8 +349,9 @@ function renderPetitionCard(petition, afterEl, language = 'tr') {
       <button class="printBtn px-4 py-2 rounded-lg border">Yazdır / PDF</button>
     </div>`;
   afterEl.after(card);
-  card.style.scrollMarginBottom = '96px';
-  card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  // Scroll so the answer bubble (with the grey tool lines) is at the top and the card follows below it.
+  afterEl.style.scrollMarginTop = '72px';
+  afterEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   card.querySelector('.printBtn').onclick = () => printText(petition.typeName, card.querySelector('.petitionText').value);
 
@@ -316,10 +360,12 @@ function renderPetitionCard(petition, afterEl, language = 'tr') {
   async function checkDocument(getImage) {
     // The document is compared with the student's name, so the profile must be filled first.
     if (!Store.getProfile().name) {
-      toast('Önce "Öğrenci bilgilerim" bölümüne adını yaz; belge bu isimle karşılaştırılıyor.', 'error');
-      document.getElementById('profileBox').open = true;
+      askForProfile('Önce "Öğrenci bilgilerim" bölümüne adını yaz; belge bu isimle karşılaştırılıyor.');
       return;
     }
+    // While the AI reads the document, block a second check and the submit button.
+    const lockables = card.querySelectorAll('.sampleDocBtn, .docInput, .submitBtn');
+    lockables.forEach((el) => (el.disabled = true));
     const out = card.querySelector('.docResult');
     out.innerHTML = '<span class="animate-pulse text-slate-500">Yapay zekâ belgeyi okuyor…</span>';
     try {
@@ -332,6 +378,10 @@ function renderPetitionCard(petition, afterEl, language = 'tr') {
     } catch (err) {
       out.innerHTML = '';
       toast(err.message, 'error');
+    } finally {
+      lockables.forEach((el) => {
+        if (!el.textContent.startsWith('Gönderildi')) el.disabled = false;
+      });
     }
   }
   const docInput = card.querySelector('.docInput');
@@ -342,8 +392,7 @@ function renderPetitionCard(petition, afterEl, language = 'tr') {
   card.querySelector('.submitBtn').onclick = (e) => {
     const profile = Store.getProfile();
     if (!profile.name || !profile.studentNo) {
-      toast('Önce "Öğrenci bilgilerim" bölümünü doldur.', 'error');
-      document.getElementById('profileBox').open = true;
+      askForProfile('Önce "Öğrenci bilgilerim" bölümünü doldur.');
       return;
     }
     // If the profile was filled after the petition was written, replace the "..." placeholders.
@@ -353,6 +402,10 @@ function renderPetitionCard(petition, afterEl, language = 'tr') {
       .replace(/Öğrenci No: \.\.\./g, `Öğrenci No: ${profile.studentNo}`)
       .replace(/Bölüm: \.\.\./g, `Bölüm: ${profile.department}`)
       .replace(/Bölümünüz \.\.\. numaralı/g, `Bölümünüz ${profile.studentNo} numaralı`);
+    // Keep the addressee line in sync with the department in the profile.
+    if (profile.department) {
+      textarea.value = textarea.value.replace(/^.+ BÖLÜM BAŞKANLIĞINA$/m, `${profile.department.toLocaleUpperCase('tr')} BÖLÜM BAŞKANLIĞINA`);
+    }
     // A required document is missing: warn the student, and tell staff honestly (no "approve" suggestion).
     const missingDoc = petition.requiredDocs?.length && !attachment;
     if (missingDoc && !confirm('Gerekli belgeyi eklemedin. Belgesiz başvuru büyük ihtimalle "eksik bilgi" ile geri döner. Yine de gönderilsin mi?')) return;
@@ -374,8 +427,13 @@ function renderPetitionCard(petition, afterEl, language = 'tr') {
   };
 }
 
+// True while an answer is being prepared. send() can be called from several places
+// (form, suggestion chips, js/voice.js), so the guard lives here, not only on the button.
+window.assistantBusy = false;
+
 async function send(text) {
-  if (!text.trim()) return;
+  if (!text.trim() || window.assistantBusy) return;
+  window.assistantBusy = true;
   addBubble('user', esc(text));
   conversation.push({ role: 'user', text });
   currentLanguage = detectLanguage(text) || currentLanguage;
@@ -440,6 +498,7 @@ async function send(text) {
     addBubble('assistant', `<span class="text-red-600">Bir hata oluştu: ${esc(err.message)}</span>`);
   } finally {
     clearInterval(ticker);
+    window.assistantBusy = false;
     inputEl.disabled = false;
     document.getElementById('sendBtn').disabled = false;
     // On phones focusing would open the keyboard and jump the page; only refocus on desktop.

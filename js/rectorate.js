@@ -27,16 +27,20 @@ sampleSelect.onchange = () => {
 
 // ---------- Incoming document analysis ----------
 // Demo-mode rules (used only without an API key): keyword routing, so custom text is still handled sensibly.
+// Matches words only at the start of a word ("not" must not match "noter"). JavaScript's \b does not
+// understand Turkish letters, so the word boundary is written by hand.
+const word = (alternatives) => new RegExp(`(?:^|[^a-zçğıöşü])(${alternatives})`);
+// Order matters: specific units first, the broad "öğrenci" rule last.
 const ROUTING_RULES = [
-  [/(arıza|klima|elektrik|kısa devre|tesisat|bina|onarım)/, 'Yapı İşleri ve Teknik Daire Başkanlığı', 'Teknik arıza', 'HIGH'],
-  [/(erasmus|uluslararası|yabancı uyruklu|değişim programı|exchange)/, 'Uluslararası İlişkiler Ofisi', 'Uluslararası işlemler', 'MEDIUM'],
-  [/(burs)/, 'Sağlık, Kültür ve Spor Daire Başkanlığı', 'Bilgi talebi (burs)', 'HIGH'],
-  [/(izin|personel|atama|kadro)/, 'Personel Daire Başkanlığı', 'Personel işlemi', 'LOW'],
-  [/(bilgi işlem|internet|e-posta|yazılım|sunucu|siber)/, 'Bilgi İşlem Daire Başkanlığı', 'Bilişim', 'MEDIUM'],
-  [/(öğrenci|kayıt|not|diploma|mezun)/, 'Öğrenci İşleri Daire Başkanlığı', 'Öğrenci işlemleri', 'MEDIUM'],
-  [/(bütçe|ödenek|harcama|satın alma|ihale)/, 'Strateji Geliştirme Daire Başkanlığı', 'Mali işler', 'MEDIUM'],
-  [/(dava|mahkeme|hukuk|itiraz dilekçesi)/, 'Hukuk Müşavirliği', 'Hukuki işlem', 'HIGH'],
-  [/(kütüphane|yayın|kitap)/, 'Kütüphane ve Dokümantasyon Daire Başkanlığı', 'Kütüphane', 'LOW'],
+  [word('arıza|klima|elektrik|kısa devre|tesisat|onarım'), 'Yapı İşleri ve Teknik Daire Başkanlığı', 'Teknik arıza', 'HIGH'],
+  [word('erasmus|uluslararası|yabancı uyruklu|değişim programı|exchange'), 'Uluslararası İlişkiler Ofisi', 'Uluslararası işlemler', 'MEDIUM'],
+  [word('dava|mahkeme|hukuk|noter|sözleşme'), 'Hukuk Müşavirliği', 'Hukuki işlem', 'HIGH'],
+  [word('bütçe|ödenek|harcama|satın alma|ihale'), 'Strateji Geliştirme Daire Başkanlığı', 'Mali işler', 'MEDIUM'],
+  [word('burs'), 'Sağlık, Kültür ve Spor Daire Başkanlığı', 'Bilgi talebi (burs)', 'HIGH'],
+  [word('izin|personel|atama|kadro'), 'Personel Daire Başkanlığı', 'Personel işlemi', 'LOW'],
+  [word('bilgi işlem|internet|e-posta|yazılım|sunucu|siber'), 'Bilgi İşlem Daire Başkanlığı', 'Bilişim', 'MEDIUM'],
+  [word('kütüphane|yayın|kitap'), 'Kütüphane ve Dokümantasyon Daire Başkanlığı', 'Kütüphane', 'LOW'],
+  [word('öğrenci|kayıt|not belgesi|notu|diploma|mezun'), 'Öğrenci İşleri Daire Başkanlığı', 'Öğrenci işlemleri', 'MEDIUM'],
 ];
 
 // Finds the reply deadline: a date written next to "en geç" / "kadar", otherwise none.
@@ -62,15 +66,18 @@ function mockAnalysis(doc) {
   const rule = ROUTING_RULES.find(([re]) => re.test(subject)) || ROUTING_RULES.find(([re]) => re.test(t));
   const [, routeTo, category, urgency] = rule || [null, 'Genel Sekreterlik', 'Genel yazışma', 'MEDIUM'];
   const deadline = findDeadline(doc.body);
-  const refDate = (doc.body.match(/(\d{2}\.\d{2}\.\d{4}) tarihli/) || [])[1] || '...';
+  // "İlgi" is the incoming letter's own date; dates of meetings etc. inside the text are not used.
+  const refDate = (doc.body.match(/(\d{2}\.\d{2}\.\d{4}) tarihli (?:ve [^ ]+ sayılı )?yazı/) || [])[1] || '...';
+  // Summary: first sentence of the body (what is actually asked), not just the subject line.
+  const firstSentence = doc.body.replace(/^İlgi:[^\n]*\n+/i, '').split(/(?<=[.!?])\s/)[0].trim();
   const actions = ['Evrakı ilgili birime havale et'];
   if (deadline) actions.push('Son tarihi takvime ekle ve 3 gün önce hatırlat');
   actions.push('Birimden dönüş gelince cevap yazısını gönder');
   return {
-    summary: `${doc.sender || 'Gönderen'}, "${doc.subject || 'konu belirtilmemiş'}" konusunda işlem talep ediyor.`,
+    summary: `${doc.sender || 'Gönderen'} (${doc.subject || 'konu belirtilmemiş'}): ${firstSentence.length > 220 ? firstSentence.slice(0, 220) + '…' : firstSentence}`,
     category,
     routeTo,
-    routeReason: rule ? `Evrakta "${(subject.match(rule[0]) || t.match(rule[0]))[0]}" geçiyor; bu konu ${routeTo} görev alanında.` : 'Belirgin bir birim eşleşmesi yok; genel koordinasyon için Genel Sekreterliğe.',
+    routeReason: rule ? `Evrakta "${(subject.match(rule[0]) || t.match(rule[0]))[1]}" geçiyor; bu konu ${routeTo} görev alanında.` : 'Belirgin bir birim eşleşmesi yok; genel koordinasyon için Genel Sekreterliğe.',
     urgency,
     deadline,
     actions,
@@ -81,8 +88,14 @@ function mockAnalysis(doc) {
 // Builds a demo letter from the user's own notes (so typed notes are reflected).
 function mockLetter(to, notes) {
   const lines = notes.split('\n').map((l) => l.replace(/^\s*([-*•]|\d+[.)])\s+/, '').trim()).filter(Boolean);
-  const subject = lines[0] ? lines[0].charAt(0).toLocaleUpperCase('tr') + lines[0].slice(1) : 'Bilgilendirme';
-  const body = lines.map((l) => l.charAt(0).toLocaleUpperCase('tr') + l.slice(1).replace(/\.$/, '')).join('. ');
+  const cap = (s) => s.charAt(0).toLocaleUpperCase('tr') + s.slice(1);
+  // Subject: first note, shortened to a title (without request words like "duyurulsun").
+  const subject = lines[0] ? cap(lines[0].replace(/\s+(duyurulsun|yapılsın|bildirilsin|katılsın)\.?$/i, '')).slice(0, 80) : 'Bilgilendirme';
+  // Notes that already ask for an announcement are not repeated by the closing sentence.
+  const body = lines
+    .filter((l) => !/^(öğrencilere |personele |birimlere )?(duyurulsun|bildirilsin)\.?$/i.test(l))
+    .map((l) => cap(l).replace(/\.$/, ''))
+    .join('. ');
   return {
     subject,
     text: `T.C.\n${UNIVERSITY_NAME.toLocaleUpperCase('tr')} REKTÖRLÜĞÜ\nGenel Sekreterlik\n\nSayı  : ...\nKonu  : ${subject}\n\n${(to || 'İLGİLİ BİRİMLERE').toLocaleUpperCase('tr')}\n\n${body}. Konunun ilgili personele duyurulması hususunda;\n\nBilgilerinizi ve gereğini ${closingFor(to || '')}.\n\n                                   Genel Sekreter`,

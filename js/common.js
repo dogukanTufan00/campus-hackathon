@@ -42,7 +42,7 @@ function todayText() {
 function toast(message, type = 'ok') {
   const el = document.createElement('div');
   const color = type === 'error' ? 'bg-red-600' : 'bg-slate-900';
-  el.className = `fixed bottom-4 left-1/2 -translate-x-1/2 z-50 ${color} text-white text-sm px-4 py-2 rounded-xl shadow-lg`;
+  el.className = `fixed bottom-24 left-1/2 -translate-x-1/2 z-50 ${color} text-white text-sm px-4 py-2 rounded-xl shadow-lg`;
   el.textContent = message;
   document.body.appendChild(el);
   setTimeout(() => el.remove(), 3000);
