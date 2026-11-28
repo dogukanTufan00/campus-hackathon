@@ -6,12 +6,10 @@ Süre planı: konuşma ~1:40 + canlı demo ~1:20. Metin sıkı; provada uzarsa �
 - `python -m http.server 8765` açık, tarayıcıda http://localhost:8765 açık.
 - Logo: `assets/logo.svg` (açık zemin), `assets/logo-white.svg` (koyu zemin), `assets/logo-mark.svg` (yalnız ikon).
 - Sağ üstte **Gemini bağlı** yazıyor (değilse ⚙ → anahtar). Anahtar yoksa demo modu da aynı akışı örnek cevaplarla gösterir.
-- **Anahtarı kontrol et:** ⚙'deki anahtar `AIza` ile başlamalı. Uygulama yanlış metni de "Gemini bağlı" diye gösteriyor ve hata "ağ hatası" diye çıkıyor.
-- **⚙ → Kaydet'e bir kez bas** (anahtarı değiştirmeden). Bu, uygulamanın hatırladığı "son çalışan modeli" sıfırlar; yoksa bir kez yavaş modele düşmüşse ~30 sn bekletebilir.
-- **Öğrenci profilini doldur** (Ad, No, Bölüm). Boşsa örnek raporda "Demo Öğrenci" yazar ve canlı model "isim eşleşmiyor" diyebilir.
+- **Öğrenci profilini MUTLAKA doldur** (Ad, No, Bölüm), sonra Kaydet. Profil boşsa "Örnek rapor kullan" ve "Başvuruyu gönder" çalışmaz: köşede küçük bir uyarı çıkar ve profil kutusu sayfanın en üstünde açılır, jüri düğmeyi bozuk sanar. Bölümü dilekçeden ÖNCE doldur; sonra doldurulursa dilekçe başlığındaki bölüm eski kalır.
 - **Tarayıcı: Chrome ya da Edge.** Brave ve Opera'da ses tanıma "network" hatası veriyor.
 - **İnternet şart:** Tailwind ve yazı tipleri internetten yükleniyor; bağlantı yoksa site stilsiz açılır → doğrudan yedek videoya geç.
-- Personel panelinde **Örnek başvuruları yükle**'ye bir kez bas (liste dolu gelsin).
+- Personel panelini bir kez aç: örnek başvurular kendiliğinden yüklenir. Liste boşsa **Örnek başvuruları yükle**'ye bas.
 - Yedek: aynı akışın ekran kaydı (video) masaüstünde. İnternet ya da Gemini giderse videoya geç.
 - Sekmeler sırayla hazır: giriş sayfası · öğrenci · öğrenci işleri · rektörlük.
 
@@ -41,15 +39,17 @@ KampüsAsist bu yükü üç ekranda yapay zekâya veriyor. Sloganımız: bürokr
    - Hazır örneğe tıkla: **"24-26 Kasım raporluydum, 25 Kasım'daki Veri Yapıları vizesine giremedim. Dilekçemi hazırlar mısın?"** (ders ve tarihler içinde olduğu için dilekçe tek turda gelir).
    - Göster: cevabın altındaki gri satırlar = yapay zekânın kullandığı araçlar (🔎 yönetmelikte arandı → Madde 20, 🧮 +5 iş günü = son tarih). "Tarihi model değil kod hesapladı" de.
    - (Opsiyonel, 5 sn) 🔊'yi aç: cevap sesli okunur. 🎤 ile soru sormak da mümkün; salon gürültülüyse canlıda deneme, sadece söyle: "görme engelli öğrenci için sesli de çalışıyor".
-   - Model yine de bir şey sorarsa tam cümleyle cevap ver (ör. *"Raporum 24–26 Kasım, ders Veri Yapıları."*; İngilizcede *"My report was from 24 to 26 November."*). Kısa cevapta uygulama dili yanlış tahmin edebiliyor.
-   - Asistan eksik bilgi sorarsa kısa cevap ver; **dilekçe** kartı oluşunca **Örnek rapor kullan (demo)** ile raporu ekle → yapay zekâ ad ve tarihleri okuyup başvuruyla karşılaştırır (gerçek rapor yükleme, örnek belgeyi kullan). Sonra "gönderiyorum" de ve gönder.
+   - Model yine de bir şey sorarsa tam cümleyle cevap ver (ör. *"Raporum 24–26 Kasım, ders Veri Yapıları."*; İngilizcede *"My report was from 24 to 26 November."*).
+   - Cevap gelirken başka bir şeye basma (🎤 ya da başka hazır soru): iki istek aynı anda gider.
+   - **Dilekçe** kartı oluşunca **Örnek rapor kullan (demo)** ile raporu ekle → yapay zekâ ad ve tarihleri okuyup başvuruyla karşılaştırır (gerçek rapor yükleme, örnek belgeyi kullan). **Sonuç ekrana gelmeden "Başvuruyu gönder"e basma**; yoksa belge eklenmemiş sayılır. Sonra "gönderiyorum" de ve gönder.
+   - Dilekçe kartı açılınca sayfa kartın başına kayar; gri araç satırlarını göstermek için biraz yukarı kaydır.
    - (Süre kalırsa, 10 sn) Hazır İngilizce örneğe tıkla: "I had a medical report from 24 to 26 November and missed my Data Structures midterm…" → cevap İngilizce, dilekçe Türkçe + İngilizce çeviri.
 2. **Öğrenci İşleri (30 sn)** — `Öğrenci İşleri` sekmesi.
    - Az önce gönderilen başvuru listede: **özet, öncelik, önerilen karar** ve **📎 belgenin yapay zekâ ön incelemesi**.
    - **🤖 Yanıt taslağı yaz** → taslak gelir → **Onayla**. "Kararı veren memur" cümlesini burada söyle.
    - Zaman varsa **📊 İstatistik ve içgörü** → **İçgörü üret** (en sık başvuru türleri).
 3. **Rektörlük (10 sn, süre kalırsa)** — `Rektörlük` sekmesi.
-   - Örnek evrak "Bilgisayar laboratuvarı klima ve elektrik arızası" → **🤖 Yapay zekâ ile işle** → birim, aciliyet ve cevap yazısı taslağı.
+   - Sağ üstteki **Örnek evrak seç…** listesinden **"Fakülteden laboratuvar arızası"** (konu: bilgisayar laboratuvarı klima ve elektrik arızası) → **🤖 Yapay zekâ ile işle** → birim, aciliyet ve cevap yazısı taslağı.
 
 Bir şey takılırsa: "Canlı ortamda model yoğun, kaydı gösteriyorum" deyip videoya geç; konuşmayı kesme.
 
