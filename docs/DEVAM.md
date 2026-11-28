@@ -21,10 +21,13 @@ Dosya sahipliği `AGENTS.md`'de. Herkes `main`'de, yalnızca kendi dosyalarında
 |---|---|---|---|
 | Çekirdek + 3 modül MVP | Doğukan | - | bitti |
 | Gemini anahtarıyla uçtan uca test | Doğukan | - | bitti (öğrenci ekranı çalışıyor) |
-| Görsel kimlik: PAÜ renklerine uyumlu palet, yazı tipi, KampüsAsist logosu, giriş sayfası | Salih | `js/theme.js`, `css/theme.css`, `index.html`, `assets/` | bekliyor |
-| Sunum metni ve demo senaryosu | Salih | `docs/SUNUM.md` | bekliyor |
-| Ek: istatistik paneli (personel) | Doğukan | `js/stats.js`, `staff.html` | bekliyor |
-| Ek: toplantı notu → yönetim kurulu kararı | Doğukan | `js/rectorate.js`, `rectorate.html` | bekliyor |
+| Görsel kimlik: PAÜ renklerine uyumlu palet, yazı tipi, KampüsAsist logosu, giriş sayfası | Salih | `js/theme.js`, `css/theme.css`, `index.html`, `assets/` | bitti |
+| Sunum metni ve demo senaryosu | Salih | `docs/SUNUM.md` | bitti (yeni özellikler eklenecek) |
+| **Sesli asistan** (🎤 konuş, 🔊 dinle) | **Salih** | `js/voice.js` — görev: `docs/GOREV_SESLI_ASISTAN.md` | **bekliyor** |
+| Ek: istatistik paneli + AI içgörü (personel) | Doğukan | `js/stats.js`, `staff.html` | bitti |
+| Araç kullanımı (function calling) + lite model | Doğukan | `js/tools.js`, `js/gemini.js` | bitti (~3 sn) |
+| Çok dilli asistan (uluslararası öğrenci) | Doğukan | `js/student.js` | sürüyor |
+| Belge fotoğrafı doğrulama (rapor tarihlerini AI okur) | Doğukan | `js/student.js`, `js/staff.js`, `js/gemini.js` | sürüyor |
 
 ## Kararlar
 - Statik web (HTML + JS + Tailwind CDN), derleme yok; Node kurulu olmadığı için.

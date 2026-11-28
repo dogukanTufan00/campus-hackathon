@@ -29,6 +29,8 @@
       <div id="messages" class="space-y-3"></div>
       <div id="suggestions" class="flex flex-wrap gap-2"></div>
       <form id="chatForm" class="sticky bottom-0 bg-slate-50 py-2 flex gap-2">
+        <!-- Voice assistant controls are rendered here by js/voice.js (owner: Salih) -->
+        <div id="voiceSlot" class="flex gap-2"></div>
         <input id="chatInput" class="flex-1 border rounded-xl px-4 py-3" placeholder="Sorunu ya da durumunu yaz..." autocomplete="off">
         <button class="px-4 rounded-xl bg-indigo-600 text-white font-medium">Gönder</button>
       </form>
@@ -42,6 +44,7 @@
   <script src="js/gemini.js?v=6"></script>
   <script src="data/regulations.js?v=3"></script>
   <script src="js/tools.js?v=4"></script>
-  <script src="js/student.js?v=5"></script>
+  <script src="js/student.js?v=7"></script>
+  <script src="js/voice.js?v=1"></script>
 </body>
 </html>

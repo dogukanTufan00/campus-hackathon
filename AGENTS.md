@@ -10,7 +10,7 @@ kullanıcısına "bu dosya diğer kişinin, ona şunu söyle" der.
 
 | Sahip | Dosyalar |
 |---|---|
-| **Salih (tasarım + sunum)** | `js/theme.js` (renkler, yazı tipi), `css/theme.css`, `index.html` (giriş sayfası), `assets/` (logo, görseller), `docs/SUNUM.md` |
+| **Salih (tasarım + sunum)** | `js/theme.js` (renkler, yazı tipi), `css/theme.css`, `index.html` (giriş sayfası), `assets/` (logo, görseller), `docs/SUNUM.md`, `js/voice.js` (sesli asistan, görev: `docs/GOREV_SESLI_ASISTAN.md`) |
 | **Doğukan (özellikler)** | `student.html`, `staff.html`, `rectorate.html`, `js/student.js`, `js/staff.js`, `js/rectorate.js`, `js/stats.js`, `js/tools.js` |
 | **Ortak (değiştirmeden önce diğerine haber ver)** | `js/common.js`, `js/gemini.js`, `js/store.js`, `data/*`, `AGENTS.md`, `docs/DEVAM.md` |
 

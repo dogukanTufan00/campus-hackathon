@@ -152,6 +152,8 @@ function renderAssistant(result, toolLabels) {
     `${toolLinesHtml(toolLabels)}<p class="whitespace-pre-wrap">${esc(result.reply)}</p>${cites ? `<div class="mt-2 flex gap-1 flex-wrap">📖 ${cites}</div>` : ''}`
   );
   if (result.intent === 'PETITION_READY' && result.petition) renderPetitionCard(result.petition, bubble);
+  // Other modules (e.g. js/voice.js) listen to this to read the answer aloud.
+  document.dispatchEvent(new CustomEvent('assistant:reply', { detail: { text: result.reply, language: result.language || 'tr' } }));
 }
 
 function renderPetitionCard(petition, afterEl) {
