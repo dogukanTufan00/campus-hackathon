@@ -149,7 +149,8 @@ const Gemini = (() => {
    * Single request, JSON answer.
    * @param {{system:string, messages:Array<{role:string,text:string}>, mock:object|Function}} options
    */
-  async function generateJson({ system, messages, mock }) {
+  // images: optional [{ mimeType, data (base64) }] attached to the last user message (vision).
+  async function generateJson({ system, messages, mock, images = [] }) {
     const key = Settings.getApiKey();
     if (!key) {
       await delay(800); // feels like a real call during the demo
@@ -159,9 +160,13 @@ const Gemini = (() => {
     const problems = [];
     for (const model of await modelOrder(key)) {
       const state = { thinking: thinkingConfigFor(model) };
+      const contents = toContents(messages);
+      if (images.length) {
+        contents[contents.length - 1].parts.push(...images.map((img) => ({ inlineData: { mimeType: img.mimeType, data: img.data } })));
+      }
       const buildBody = (thinking) => ({
         systemInstruction: { parts: [{ text: system }] },
-        contents: toContents(messages),
+        contents,
         generationConfig: { responseMimeType: 'application/json', temperature: 0.3, ...(thinking ? { thinkingConfig: thinking } : {}) },
       });
       for (let attempt = 1; attempt <= 2; attempt++) {

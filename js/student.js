@@ -61,7 +61,7 @@ ARAÇ KURALLARI (hız önemli, gereksiz araç çağırma):
     : `BİLGİ KAYNAĞIN (yalnızca bunu kullan, madde uydurma):
 ${REGULATION_TEXT}
 ${ACADEMIC_CALENDAR}`;
-  return `Sen ${UNIVERSITY_NAME} öğrenci işlerinin yapay zekâ asistanısın. Öğrencilere Türkçe, kısa ve net yardım edersin.
+  return `Sen ${UNIVERSITY_NAME} öğrenci işlerinin yapay zekâ asistanısın. Öğrencilere kısa ve net yardım edersin. Uluslararası öğrencilere de hizmet verirsin.
 Bugünün tarihi: ${todayText()} (${todayIso}).
 Öğrenci: ${p.name || 'belirtilmedi'}, No: ${p.studentNo || 'belirtilmedi'}, Bölüm: ${p.department || 'belirtilmedi'}.
 
@@ -77,19 +77,27 @@ KURALLAR:
 5. Dilekçe metni resmî Türk dilekçe formatında olsun: üstte ilgili makam ("... BÖLÜM BAŞKANLIĞINA" veya "... DEKANLIĞINA"), gövde, "Gereğinin yapılmasını arz ederim.", tarih, ad soyad, öğrenci no, bölüm, imza yeri ve "Ekler:" listesi.
 6. priority: süre kısıtı yakın veya sınavla ilgiliyse HIGH, normal işlemse MEDIUM, bilgi/belge talebiyse LOW.
 7. suggestedDecision personel için öneridir: şartlar sağlanıyor ve belge tamamsa APPROVE, şart sağlanmıyorsa REJECT, belge eksikse NEEDS_INFO.
+8. DİL: Öğrencinin son mesajı hangi dildeyse "reply" o dilde olsun ve "language" alanına ISO kodunu yaz (tr, en, ar, de, fr, ru...).
+   Öğrenci Türkçe dışında yazdıysa search_regulation'ı Türkçe anahtar kelimelerle çağır.
+   Personele giden alanlar (summary, eligibilityReason, suggestedReason, typeName, requiredDocs) ve dilekçe metni "text" HER ZAMAN Türkçe olur.
+   Öğrenci Türkçe dışında yazdıysa "textTranslation" alanına dilekçenin öğrencinin dilinde kısa çevirisini yaz ki ne imzaladığını anlasın; Türkçe ise null.
 
 YALNIZCA şu JSON'u döndür:
-{"reply": "öğrenciye mesajın", "citations": ["Madde 20"], "intent": "ANSWER | COLLECTING | PETITION_READY",
- "petition": null veya {"typeId": "", "typeName": "", "article": "", "eligible": true, "eligibilityReason": "", "requiredDocs": [], "summary": "personel için tek cümle özet", "priority": "HIGH|MEDIUM|LOW", "decidedBy": "", "suggestedDecision": "APPROVE|REJECT|NEEDS_INFO", "suggestedReason": "", "text": "dilekçe metni"}}`;
+{"reply": "öğrenciye mesajın", "language": "tr", "citations": ["Madde 20"], "intent": "ANSWER | COLLECTING | PETITION_READY",
+ "petition": null veya {"typeId": "", "typeName": "", "article": "", "eligible": true, "eligibilityReason": "", "requiredDocs": [], "summary": "personel için tek cümle özet", "priority": "HIGH|MEDIUM|LOW", "decidedBy": "", "suggestedDecision": "APPROVE|REJECT|NEEDS_INFO", "suggestedReason": "", "text": "Türkçe dilekçe metni", "textTranslation": null}}`;
 }
 
 // Demo-mode answers so the app works without an API key or internet.
 function mockReply(userText) {
   const t = userText.toLocaleLowerCase('tr');
   const p = Store.getProfile();
-  if (/(hasta|rapor|mazeret|vize|giremedim)/.test(t)) {
+  const english = /(sick|missed|midterm|medical|exam|what should)/.test(t);
+  if (english || /(hasta|rapor|mazeret|vize|giremedim)/.test(t)) {
     return {
-      reply: 'Geçmiş olsun. Bu durum Madde 20 kapsamında mazeret sınavı başvurusudur. Rapor bitiminden itibaren 5 iş günü içindesin, başvurun süresinde görünüyor. Dilekçeni hazırladım; sağlık raporunu eklemeyi unutma.',
+      reply: english
+        ? 'Get well soon. This is a make-up exam application under Article 20. You must apply within 5 business days after your medical report ends; your deadline is 3 December 2026, so you are on time. I prepared your petition in Turkish (official language) with an English translation below. Do not forget to attach your medical report.'
+        : 'Geçmiş olsun. Bu durum Madde 20 kapsamında mazeret sınavı başvurusudur. Rapor bitiminden itibaren 5 iş günü içindesin, başvurun süresinde görünüyor. Dilekçeni hazırladım; sağlık raporunu eklemeyi unutma.',
+      language: english ? 'en' : 'tr',
       citations: ['Madde 20'],
       _tools: ['🔎 Yönetmelikte arandı: "mazeret sınavı rapor" → Madde 20', '🧮 2026-11-26 + 5 iş günü = 2026-12-03'],
       intent: 'PETITION_READY',
@@ -106,6 +114,9 @@ function mockReply(userText) {
         suggestedDecision: 'APPROVE',
         suggestedReason: 'Başvuru süresinde ve rapor ekli; Madde 20 şartları sağlanıyor.',
         text: `${UNIVERSITY_NAME.toLocaleUpperCase('tr')}\n${(p.department || 'BİLGİSAYAR MÜHENDİSLİĞİ').toLocaleUpperCase('tr')} BÖLÜM BAŞKANLIĞINA\n\nBölümünüz ${p.studentNo || '...'} numaralı öğrencisiyim. 24-26 Kasım 2026 tarihleri arasında aldığım sağlık raporu nedeniyle 25 Kasım 2026 tarihinde yapılan Veri Yapıları dersinin ara sınavına giremedim. Yönetmeliğin 20. maddesi uyarınca mazeret sınavına alınmam hususunda;\n\nGereğinin yapılmasını arz ederim.\n\n${new Date().toLocaleDateString('tr-TR')}\n\nAd Soyad: ${p.name || '...'}\nÖğrenci No: ${p.studentNo || '...'}\nBölüm: ${p.department || '...'}\nİmza:\n\nEkler:\n1. Sağlık raporu (1 sayfa)`,
+        textTranslation: english
+          ? 'To the Head of Department: I could not attend the Data Structures midterm on 25 November 2026 because of my medical report (24-26 November 2026). Under Article 20, I kindly request to take the make-up exam. Attachment: medical report.'
+          : null,
       },
     };
   }
@@ -151,12 +162,12 @@ function renderAssistant(result, toolLabels) {
     'assistant',
     `${toolLinesHtml(toolLabels)}<p class="whitespace-pre-wrap">${esc(result.reply)}</p>${cites ? `<div class="mt-2 flex gap-1 flex-wrap">📖 ${cites}</div>` : ''}`
   );
-  if (result.intent === 'PETITION_READY' && result.petition) renderPetitionCard(result.petition, bubble);
+  if (result.intent === 'PETITION_READY' && result.petition) renderPetitionCard(result.petition, bubble, result.language);
   // Other modules (e.g. js/voice.js) listen to this to read the answer aloud.
   document.dispatchEvent(new CustomEvent('assistant:reply', { detail: { text: result.reply, language: result.language || 'tr' } }));
 }
 
-function renderPetitionCard(petition, afterEl) {
+function renderPetitionCard(petition, afterEl, language = 'tr') {
   const card = document.createElement('div');
   card.className = 'bg-white border-2 border-indigo-200 rounded-2xl p-4 space-y-3 text-sm';
   const eligibleBadge =
@@ -176,6 +187,26 @@ function renderPetitionCard(petition, afterEl) {
     }
     <p class="text-slate-500">Karar mercii: ${esc(petition.decidedBy)}</p>
     <textarea class="petitionText w-full border rounded-lg p-3 font-serif text-sm" rows="12">${esc(petition.text)}</textarea>
+    ${
+      petition.textTranslation
+        ? `<details open class="bg-slate-50 rounded-lg p-3"><summary class="cursor-pointer font-medium">🌐 Translation / Çeviri (bilgi amaçlı, resmî metin Türkçedir)</summary><p class="mt-1 whitespace-pre-wrap">${esc(petition.textTranslation)}</p></details>`
+        : ''
+    }
+    ${
+      petition.requiredDocs?.length
+        ? `<div class="bg-slate-50 rounded-lg p-3 space-y-2">
+            <div class="font-medium">📎 Belgeni ekle, yapay zekâ kontrol etsin</div>
+            <div class="flex gap-2 flex-wrap">
+              <label class="px-3 py-2 rounded-lg border bg-white cursor-pointer">📷 Fotoğraf çek / yükle
+                <input type="file" accept="image/*" capture="environment" class="docInput hidden">
+              </label>
+              <button type="button" class="sampleDocBtn px-3 py-2 rounded-lg border bg-white">Örnek rapor kullan (demo)</button>
+            </div>
+            <p class="text-xs text-slate-500">Demo: gerçek sağlık raporu yükleme; örnek belge kullan.</p>
+            <div class="docResult"></div>
+          </div>`
+        : ''
+    }
     <div class="flex gap-2 flex-wrap">
       <button class="submitBtn px-4 py-2 rounded-lg bg-indigo-600 text-white font-medium">Başvuruyu gönder</button>
       <button class="printBtn px-4 py-2 rounded-lg border">Yazdır / PDF</button>
@@ -183,11 +214,36 @@ function renderPetitionCard(petition, afterEl) {
   afterEl.after(card);
 
   card.querySelector('.printBtn').onclick = () => printText(petition.typeName, card.querySelector('.petitionText').value);
+
+  // ----- Attachment: AI reads the document photo and checks it against the petition -----
+  let attachment = null;
+  async function checkDocument(getImage) {
+    const out = card.querySelector('.docResult');
+    out.innerHTML = '<span class="animate-pulse text-slate-500">Yapay zekâ belgeyi okuyor…</span>';
+    try {
+      const image = await getImage();
+      out.innerHTML = `<div class="flex gap-3 items-center"><img src="${image.thumb}" class="w-24 rounded-lg border"><span class="animate-pulse text-slate-500">Yapay zekâ belgeyi okuyor…</span></div>`;
+      const current = { ...petition, text: card.querySelector('.petitionText').value };
+      const verification = await DocumentCheck.verify(current, image, Store.getProfile());
+      attachment = { thumb: image.thumb, verification };
+      out.innerHTML = DocumentCheck.renderResult(verification, image.thumb);
+    } catch (err) {
+      out.innerHTML = '';
+      toast(err.message, 'error');
+    }
+  }
+  const docInput = card.querySelector('.docInput');
+  if (docInput) {
+    docInput.onchange = () => docInput.files[0] && checkDocument(() => DocumentCheck.fromFile(docInput.files[0]));
+    card.querySelector('.sampleDocBtn').onclick = () => checkDocument(() => DocumentCheck.sampleReport(Store.getProfile()));
+  }
   card.querySelector('.submitBtn').onclick = (e) => {
     const profile = Store.getProfile();
     const app = Store.addApplication({
       student: profile,
       ...petition,
+      language,
+      attachment,
       text: card.querySelector('.petitionText').value,
       conversation: conversation.map((m) => (m.role === 'user' ? m.text : JSON.parse(m.text).reply)),
     });
@@ -266,6 +322,7 @@ document.getElementById('chatForm').onsubmit = (e) => {
 function renderSuggestions() {
   const items = [
     'Devamsızlık sınırı kaç hafta?',
+    'I was sick and missed my midterm on 25 November. What should I do?',
     'Hastaydım, raporluyken vizeye giremedim. Ne yapmalıyım?',
     'Kayıt dondurmak istiyorum',
     'Final notuma itiraz etmek istiyorum',

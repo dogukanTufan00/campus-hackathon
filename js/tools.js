@@ -23,8 +23,25 @@ const RegulationTools = (() => {
       .map((w) => w.slice(0, 5));
   }
 
+  // International students write in English; map common words to the Turkish terms in the regulation.
+  const SYNONYMS = {
+    'make-up': 'mazeret', makeup: 'mazeret', sick: 'mazeret rapor', ill: 'mazeret rapor', medical: 'rapor sağlık',
+    report: 'rapor', missed: 'mazeret giremeyen', midterm: 'ara sınav vize', exam: 'sınav', final: 'final',
+    resit: 'bütünleme', retake: 'bütünleme', attendance: 'devam devamsız', absence: 'devam devamsız',
+    freeze: 'kayıt dondurma', 'leave': 'kayıt dondurma', appeal: 'itiraz', objection: 'itiraz', grade: 'not sınav sonuç',
+    exemption: 'muafiyet', transfer: 'muafiyet intibak', withdraw: 'kayıt silme', graduation: 'mezuniyet',
+    'double': 'çift anadal', major: 'anadal', add: 'ekleme', drop: 'bırakma', transcript: 'belge transkript', document: 'belge',
+  };
+  function expandQuery(query) {
+    const extra = lower(query)
+      .split(/[^a-zçğıöşü-]+/)
+      .map((w) => SYNONYMS[w])
+      .filter(Boolean);
+    return `${query} ${extra.join(' ')}`;
+  }
+
   function searchRegulation({ query }) {
-    const queryStems = [...new Set(stems(query || ''))];
+    const queryStems = [...new Set(stems(expandQuery(query || '')))];
     const scored = ARTICLES.map((a) => {
       const titleStems = stems(a.title);
       const textStems = stems(a.text);

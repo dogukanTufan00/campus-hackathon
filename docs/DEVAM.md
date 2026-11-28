@@ -26,8 +26,8 @@ Dosya sahipliği `AGENTS.md`'de. Herkes `main`'de, yalnızca kendi dosyalarında
 | **Sesli asistan** (🎤 konuş, 🔊 dinle) | **Salih** | `js/voice.js` — görev: `docs/GOREV_SESLI_ASISTAN.md` | **bekliyor** |
 | Ek: istatistik paneli + AI içgörü (personel) | Doğukan | `js/stats.js`, `staff.html` | bitti |
 | Araç kullanımı (function calling) + lite model | Doğukan | `js/tools.js`, `js/gemini.js` | bitti (~3 sn) |
-| Çok dilli asistan (uluslararası öğrenci) | Doğukan | `js/student.js` | sürüyor |
-| Belge fotoğrafı doğrulama (rapor tarihlerini AI okur) | Doğukan | `js/student.js`, `js/staff.js`, `js/gemini.js` | sürüyor |
+| Çok dilli asistan (cevap öğrencinin dilinde, dilekçe Türkçe + çeviri) | Doğukan | `js/student.js`, `js/tools.js` | bitti (demo modunda test) |
+| Belge fotoğrafı doğrulama (Gemini görseli okur, süreyi kod hesaplar) | Doğukan | `js/documents.js`, `js/student.js`, `js/staff.js` | bitti (demo modunda test) |
 
 ## Kararlar
 - Statik web (HTML + JS + Tailwind CDN), derleme yok; Node kurulu olmadığı için.

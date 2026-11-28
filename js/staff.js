@@ -37,6 +37,8 @@ function appCard(a) {
         ${badge(PRIORITY_LABEL[a.priority] || a.priority, PRIORITY_CLASS[a.priority] || '')}
         <span class="font-semibold">${esc(a.typeName)}</span>
         ${badge(STATUS_LABEL[a.status], STATUS_CLASS[a.status])}
+        ${a.attachment ? DocumentCheck.overallBadge(a.attachment.verification?.overall) : ''}
+        ${a.language && a.language !== 'tr' ? badge('🌐 ' + a.language.toUpperCase(), 'bg-sky-100 text-sky-700') : ''}
         <span class="text-slate-400 ml-auto text-xs">${esc(a.reference)} · ${formatDate(a.createdAt)}</span>
       </div>
       <p>🤖 ${esc(a.summary)}</p>
@@ -57,6 +59,13 @@ function appCard(a) {
         </div>
       </div>
       ${a.requiredDocs?.length ? `<p><span class="font-medium">Beklenen ekler:</span> ${a.requiredDocs.map(esc).join(', ')}</p>` : ''}
+      ${
+        a.attachment
+          ? `<div class="bg-slate-50 rounded-lg p-3"><div class="font-medium mb-2">📎 Ek belge: yapay zekâ ön incelemesi</div>${DocumentCheck.renderResult(a.attachment.verification, a.attachment.thumb)}</div>`
+          : a.requiredDocs?.length
+          ? '<p class="text-amber-700">📎 Öğrenci belge eklemedi.</p>'
+          : ''
+      }
       <details><summary class="cursor-pointer text-indigo-600">Dilekçe metnini göster</summary>
         <pre class="whitespace-pre-wrap font-serif bg-slate-50 rounded-lg p-3 mt-2">${esc(a.text)}</pre>
       </details>
@@ -83,7 +92,7 @@ Başvurunun dayandığı yönetmelik maddesine atıf yap ve öğrencinin bir son
 Yönetmelik: ${REGULATION_TEXT}
 Takvim: ${ACADEMIC_CALENDAR}
 YALNIZCA {"reply": "metin"} döndür.`,
-      messages: [{ role: 'user', text: `Başvuru: ${JSON.stringify({ tür: app.typeName, özet: app.summary, madde: app.article, uygunluk: app.eligibilityReason, öneri: app.suggestedReason })}\nPersonelin kararı: ${decisionText}.` }],
+      messages: [{ role: 'user', text: `Başvuru: ${JSON.stringify({ tür: app.typeName, özet: app.summary, madde: app.article, uygunluk: app.eligibilityReason, öneri: app.suggestedReason, belge: app.attachment?.verification?.overall || 'yok' })}\nPersonelin kararı: ${decisionText}.\nYanıtı öğrencinin dilinde yaz (dil kodu: ${app.language || 'tr'}); Türkçe değilse sonuna kısa Türkçe özetini ekle.` }],
       mock: {
         reply: decision === 'REJECTED'
           ? `Sayın ${app.student?.name}, ${app.reference} numaralı "${app.typeName}" başvurunuz ${app.article} uyarınca değerlendirilmiş ve uygun görülmemiştir. Gerekçe: ${app.suggestedReason} Sorularınız için öğrenci işleri ile iletişime geçebilirsiniz.`
