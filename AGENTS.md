@@ -3,6 +3,9 @@
 Bu repoda iki kişi (dogukanTufan00 = Doğukan, msgozer = Salih) kendi bilgisayarında kendi ajanıyla çalışır.
 Her ajan işe başlamadan önce bu dosyayı ve `docs/STATUS.md`'yi okur.
 
+> **Hackathon bitti (Kasım 2026); yeni iş planlanmıyor.** Aşağıdaki kurallar repoda yine de bir değişiklik
+> yapılırsa geçerlidir. Değişiklikten önce diğer kişiye haber ver.
+
 ## Dosya sahipliği (çakışmayı önleyen asıl kural)
 Git'te çakışma (conflict) yalnızca iki kişi **aynı dosyanın aynı satırlarını** değiştirince olur.
 Bu yüzden her dosyanın tek sahibi vardır. Ajan, sahibi olmadığı dosyaya dokunmaz; gerekiyorsa
