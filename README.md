@@ -1,5 +1,7 @@
 # KampüsAsist
 
+**English** | [Türkçe](README.tr.md)
+
 **Let AI handle the bureaucracy, let humans make the decisions.**
 
 An AI assistant for university student affairs and rectorate offices, built at a campus hackathon.
