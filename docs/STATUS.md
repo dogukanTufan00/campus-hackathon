@@ -1,7 +1,7 @@
 # STATUS — güncel durum
 
-> **Hackathon bitti (Kasım 2026).** Proje tamamlandı; repo vitrin olarak duruyor ve canlı demo yayında.
-> Yeni iş planlanmıyor. Değişiklik gerekirse yine `AGENTS.md`'deki dosya sahipliği ve git akışı geçerli.
+> **Hackathon bitti (Kasım 2026). Projeye devam ediliyor (Aralık 2026).** Canlı demo yayında.
+> Değişikliklerde `AGENTS.md`'deki dosya sahipliği ve git akışı geçerli.
 
 Ayrıntılı plan (hackathon dönemi): `docs/YOL_HARITASI.md`
 
@@ -42,4 +42,6 @@ Hackathon dönemindeki iş bölümü (hepsi kapandı). Dosya sahipliği `AGENTS.
   Tarih hesabını kod yapar. Araçlı çağrı başarısız olursa eski yönteme (tam metin) otomatik döner.
   Jüri önerisiyle yapıldı. Hackathon sonrası fikir (planlanmadı): aynı araçları MCP sunucusu olarak paketlemek.
 - Karar her zaman insanda; yapay zekâ öneri ve taslak üretir.
+- Lisans (Kasım 2026, ikimizin onayıyla): açık kaynak lisansı yok, README'lerde "Tüm hakları saklıdır".
+  Lisans dosyası eklemek ya da lisansı değiştirmek ikimizin de onayını ister.
 - Yeni bir AI özelliği eklerken `Gemini.generateJson({ system, messages, mock })` kullan ve mutlaka `mock` ver (internet giderse demo çalışsın).
